@@ -11,7 +11,9 @@ import {
   isSupportedDocumentFile,
   revokeItemOutputs,
 } from './services/pdfConverter';
-import { ConversionSettings, Language, PresetId, QueueItem } from './types/pdf';
+import { ConversionSettings, Language, PresetId, QueueItem, ThemeMode } from './types/pdf';
+
+const THEME_STORAGE_KEY = 'docgate_theme';
 
 const PRESET_ORDER: PresetId[] = ['customs_strict', 'bank_split', 'custom'];
 
@@ -28,8 +30,21 @@ const PRESET_CONFIGS: Record<Exclude<PresetId, 'custom'>, Omit<ConversionSetting
   },
 };
 
+function getInitialTheme(): ThemeMode {
+  try {
+    const saved = localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === 'dark' || saved === 'light') {
+      return saved;
+    }
+  } catch {
+    // Ignore storage access restrictions
+  }
+  return 'light';
+}
+
 export default function App() {
   const [lang, setLang] = useState<Language>('ua');
+  const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
   const [settings, setSettings] = useState<ConversionSettings>({
     preset: 'customs_strict',
     ...PRESET_CONFIGS.customs_strict,
@@ -43,13 +58,25 @@ export default function App() {
   const t = translations[lang];
 
   useEffect(() => {
-    document.documentElement.classList.remove('dark');
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // Ignore storage access restrictions
+    }
+  }, [theme]);
+
+  useEffect(() => {
     document.documentElement.lang = lang === 'ua' ? 'uk' : 'en';
     document.title =
       lang === 'ua'
         ? 'DocGate PDF — Конвертер документів для банків і митниці'
         : 'DocGate PDF — Bank & Customs PDF Converter';
   }, [lang]);
+
+  const handleToggleTheme = () => {
+    setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
+  };
 
   const handleSelectPreset = (preset: PresetId) => {
     if (busy) return;
@@ -188,22 +215,28 @@ export default function App() {
     : undefined;
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
-      <Header lang={lang} onLangChange={setLang} t={t} />
+    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors">
+      <Header
+        lang={lang}
+        onLangChange={setLang}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
+        t={t}
+      />
 
       <main id="converter" className="flex-1 scroll-mt-20">
         {/* Hero & Quick Presets */}
-        <div className="bg-white border-b border-slate-200/80">
+        <div className="bg-white dark:bg-slate-900 border-b border-slate-200/80 dark:border-slate-800 transition-colors">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-7">
-            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 max-w-3xl [text-wrap:balance]">
+            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white max-w-3xl [text-wrap:balance]">
               {t.heroTitle}
             </h1>
-            <p className="mt-2.5 text-sm sm:text-[15px] text-slate-600 max-w-2xl leading-relaxed">
+            <p className="mt-2.5 text-sm sm:text-[15px] text-slate-600 dark:text-slate-300 max-w-2xl leading-relaxed">
               {t.heroSubtitle}
             </p>
 
-            <div className="mt-5 inline-flex flex-wrap items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-slate-100 border border-slate-200/80">
-              <span className="text-xs font-medium text-slate-500 px-1.5">
+            <div className="mt-5 inline-flex flex-wrap items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80">
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400 px-1.5">
                 {t.presetsLabel}
               </span>
               {PRESET_ORDER.map((presetId) => {
@@ -218,8 +251,8 @@ export default function App() {
                     title={t.presets[presetId].hint}
                     className={`px-3 py-1.5 rounded-xl text-xs transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
                       active
-                        ? 'bg-white text-slate-900 font-semibold shadow-2xs border border-slate-200/80'
-                        : 'text-slate-600 hover:text-slate-900 hover:bg-white/60 font-medium'
+                        ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-semibold shadow-2xs border border-slate-200/80 dark:border-slate-700'
+                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-slate-700/60 font-medium'
                     }`}
                   >
                     {t.presets[presetId].label}
