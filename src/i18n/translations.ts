@@ -5,12 +5,15 @@ export interface TranslationDict {
   navConverter: string;
   navStandards: string;
   navPrivacy: string;
+  heroTitle: string;
+  heroSubtitle: string;
   darkThemeLabel: string;
   lightThemeLabel: string;
   backToFilesBtn: string;
   workspaceTrailRoot: string;
   workspaceTrailActive: string;
   localBanner: string;
+  localSecurityCaption: string;
   presetsLabel: string;
   presets: Record<
     PresetId,
@@ -19,6 +22,9 @@ export interface TranslationDict {
       hint: string;
     }
   >;
+  dropTitle: string;
+  dropSubtitle: string;
+  chooseFilesBtn: string;
   addFilesBtn: string;
   searchPlaceholder: string;
   clearSearchLabel: string;
@@ -32,22 +38,29 @@ export interface TranslationDict {
     split: string;
     merged: string;
   };
+  outputModeDesc: {
+    split: string;
+    merged: string;
+  };
+  resolutionLabel: string;
+  resolutionValue: string;
+  modeRowLabel: string;
+  transferLabel: string;
+  transferValue: string;
   sizeLimitLabel: string;
   sizeLimits: {
     490: string;
-    950: string;
     1900: string;
-    4500: string;
   };
   colorModeLabel: string;
   colorModes: {
     grayscale: string;
-    bw_contrast: string;
     color: string;
   };
   convertBtn: string;
   convertingBtn: string;
   clearBtn: string;
+  queueTitle: string;
   downloadAllBtn: string;
   filterAll: string;
   filterPending: string;
@@ -68,6 +81,7 @@ export interface TranslationDict {
   withinLimitLabel: string;
   overLimitLabel: string;
   savedLabel: string;
+  compressionLabel: (pct: number) => string;
   previewBtn: string;
   downloadBtn: string;
   removeBtn: string;
@@ -93,6 +107,7 @@ export interface TranslationDict {
     notes: string;
   }>;
   privacyTitle: string;
+  privacySubtitle: string;
   privacyPoints: Array<{
     title: string;
     desc: string;
@@ -104,16 +119,21 @@ export interface TranslationDict {
 export const translations: Record<Language, TranslationDict> = {
   ua: {
     brandName: 'DocGate PDF',
-    navConverter: 'Файли',
-    navStandards: 'Вимоги',
-    navPrivacy: 'Безпека',
+    navConverter: 'Конвертер',
+    navStandards: 'Вимоги банків і митниці',
+    navPrivacy: 'Безпека даних',
+    heroTitle: 'Підготовка PDF-документів для банків та митниці',
+    heroSubtitle:
+      'Посторінковий поділ, автоматичний підбір DPI під суворі ліміти розміру та підсилення контрасту для печаток — локально у вашому браузері.',
     darkThemeLabel: 'Темна тема',
     lightThemeLabel: 'Світла тема',
     backToFilesBtn: 'До файлів',
     workspaceTrailRoot: 'Конвертер',
     workspaceTrailActive: 'PDF · Word · Excel',
     localBanner: 'Обробка відбувається локально у браузері — файли не завантажуються на сервер',
-    presetsLabel: 'Швидкий профіль',
+    localSecurityCaption:
+      'Обробка локально в оперативній пам’яті браузера. Документи нікуди не передаються.',
+    presetsLabel: 'Швидкі профілі:',
     presets: {
       customs_strict: {
         label: 'Митниця · ≤ 490 КБ',
@@ -123,51 +143,58 @@ export const translations: Record<Language, TranslationDict> = {
         label: 'Банк (сторінки) · ≤ 1.9 МБ',
         hint: 'Посторінково, Колір',
       },
-      bank_single: {
-        label: 'Банк (єдиний) · ≤ 4.5 МБ',
-        hint: 'Єдиний PDF, Контрастний скан',
-      },
       custom: {
-        label: 'Власні',
+        label: 'Власні параметри',
         hint: 'Ручні налаштування',
       },
     },
+    dropTitle: 'Оберіть PDF, DOC, DOCX, Excel або перетягніть сюди',
+    dropSubtitle: 'Контракти, інвойси, специфікації, ВМД, банківські виписки',
+    chooseFilesBtn: 'Обрати файли',
     addFilesBtn: 'Додати',
-    searchPlaceholder: 'Пошук',
+    searchPlaceholder: 'Пошук за назвою',
     clearSearchLabel: 'Очистити пошук',
     viewListLabel: 'Список',
     viewGridLabel: 'Плитка',
     dropOverlayTitle: 'Відпустіть файли для додавання в чергу',
     localBadge: '0 байт передано на сервер. Усе працює локально у вашому браузері.',
-    settingsTitle: 'Параметри',
+    settingsTitle: 'Параметри конвертації',
     outputModeLabel: 'Формат виводу',
     outputModes: {
       split: 'Посторінково',
       merged: 'Єдиний PDF',
     },
-    sizeLimitLabel: 'Ліміт розміру',
-    sizeLimits: {
-      490: 'До 490 КБ (Митниця)',
-      950: 'До 950 КБ (Е-кабінети)',
-      1900: 'До 1.9 МБ (Банки)',
-      4500: 'До 4.5 МБ (Пакет документів)',
+    outputModeDesc: {
+      split: 'Кожна сторінка = 1 PDF',
+      merged: 'Весь документ = 1 PDF',
     },
-    colorModeLabel: 'Колір',
+    resolutionLabel: 'Роздільна здатність',
+    resolutionValue: 'Автопідбір 300 → 50 DPI',
+    modeRowLabel: 'Режим',
+    transferLabel: 'Передача даних',
+    transferValue: '0 байт на сервер',
+    sizeLimitLabel: 'Ліміт розміру файлу',
+    sizeLimits: {
+      490: 'До 490 КБ (Суворий · Єдине вікно митниці)',
+      1900: 'До 1.9 МБ (Збільшений · Банки)',
+    },
+    colorModeLabel: 'Колірна схема',
     colorModes: {
       grayscale: 'Чорно-білий (Grayscale)',
-      bw_contrast: 'Контрастний скан',
-      color: 'Кольоровий',
+      color: 'Кольоровий (зберегти колір)',
     },
-    convertBtn: 'Конвертувати',
+    convertBtn: 'Конвертувати документи',
     convertingBtn: 'Обробка...',
-    clearBtn: 'Очистити все',
-    downloadAllBtn: 'Завантажити ZIP',
+    clearBtn: 'Очистити',
+    queueTitle: 'Черга документів та результати',
+    downloadAllBtn: 'Завантажити все (ZIP)',
     filterAll: 'Усі файли',
     filterPending: 'У черзі',
     filterDone: 'Готові',
-    emptyTitle: 'Додайте документи для конвертації',
-    emptyBody: 'Перетягніть сюди файли PDF, DOC, DOCX, XLS, XLSX або CSV — або натисніть «Додати».',
-    emptyCta: 'Додати файли',
+    emptyTitle: 'Черга порожня',
+    emptyBody:
+      'Додайте один або кілька PDF, Word чи Excel файлів. Для митниці рекомендуємо ліміт 490 КБ, для банків — до 1.9 МБ або єдиний PDF.',
+    emptyCta: 'Обрати файли',
     noSearchResults: 'За вашим запитом файлів не знайдено.',
     statusWait: 'У черзі',
     statusWorking: 'Обробка',
@@ -175,24 +202,25 @@ export const translations: Record<Language, TranslationDict> = {
     statusError: 'Помилка',
     pagesLabel: 'Сторінок',
     pageShort: 'Стор.',
-    mergedLabel: 'Єдиний файл',
+    mergedLabel: 'Весь файл',
     allPagesLabel: 'стор.',
     pageProgress: (current, total) => `${current} з ${total}`,
     withinLimitLabel: 'У межах ліміту',
     overLimitLabel: 'Понад ліміт',
     savedLabel: 'економії',
+    compressionLabel: (pct) => `-${pct}% стиснення`,
     previewBtn: 'Перегляд',
     downloadBtn: 'Завантажити',
     removeBtn: 'Видалити',
-    reconvertBtn: 'Повторити',
+    reconvertBtn: 'Переконвертувати',
     closeBtn: 'Закрити',
     prevPageBtn: 'Попередня',
     nextPageBtn: 'Наступна',
     outputsCount: (n) => `${n} PDF`,
     statsFiles: (n) => `${n} файл(ів)`,
     statsPages: (n) => `${n} стор.`,
-    standardsTitle: 'Вимоги банків і митних систем',
-    standardsSubtitle: 'Орієнтовні обмеження для подання PDF-документів.',
+    standardsTitle: 'Типові вимоги банків і митних систем',
+    standardsSubtitle: 'Орієнтовні технічні обмеження для подання сканованих та електронних PDF-документів.',
     standardsCols: {
       portal: 'Система / Призначення',
       limit: 'Ліміт',
@@ -220,6 +248,7 @@ export const translations: Record<Language, TranslationDict> = {
       },
     ],
     privacyTitle: 'Безпека даних',
+    privacySubtitle: 'Усі операції з документами виконуються виключно локально на вашому пристрої.',
     privacyPoints: [
       {
         title: 'Локальна обробка',
@@ -239,16 +268,21 @@ export const translations: Record<Language, TranslationDict> = {
   },
   en: {
     brandName: 'DocGate PDF',
-    navConverter: 'Files',
-    navStandards: 'Limits',
-    navPrivacy: 'Privacy',
+    navConverter: 'Converter',
+    navStandards: 'Bank & Customs Limits',
+    navPrivacy: 'Data Privacy',
+    heroTitle: 'Bank & Customs PDF Document Preparation',
+    heroSubtitle:
+      'Page splitting, adaptive DPI sizing for strict file limits, and contrast enhancement for stamps — processed locally in your browser.',
     darkThemeLabel: 'Dark theme',
     lightThemeLabel: 'Light theme',
     backToFilesBtn: 'Back to Files',
     workspaceTrailRoot: 'Converter',
     workspaceTrailActive: 'PDF · Word · Excel',
     localBanner: '100% browser-local processing — your files never leave this device',
-    presetsLabel: 'Quick Preset',
+    localSecurityCaption:
+      'Processed locally in browser memory. Documents are never transmitted anywhere.',
+    presetsLabel: 'Quick presets:',
     presets: {
       customs_strict: {
         label: 'Customs · ≤ 490 KB',
@@ -258,51 +292,58 @@ export const translations: Record<Language, TranslationDict> = {
         label: 'Bank (Split) · ≤ 1.9 MB',
         hint: 'Split pages, Color',
       },
-      bank_single: {
-        label: 'Bank (Single) · ≤ 4.5 MB',
-        hint: 'Single PDF, High Contrast',
-      },
       custom: {
-        label: 'Custom',
+        label: 'Custom settings',
         hint: 'Manual settings',
       },
     },
+    dropTitle: 'Choose PDF, DOC, DOCX, Excel or drag and drop here',
+    dropSubtitle: 'Contracts, invoices, packing lists, customs declarations, bank statements',
+    chooseFilesBtn: 'Select files',
     addFilesBtn: 'Add Files',
-    searchPlaceholder: 'Search',
+    searchPlaceholder: 'Search by filename',
     clearSearchLabel: 'Clear search',
     viewListLabel: 'List view',
     viewGridLabel: 'Grid view',
     dropOverlayTitle: 'Drop files to add to the queue',
     localBadge: '0 bytes uploaded. Everything runs locally in your browser.',
-    settingsTitle: 'Settings',
+    settingsTitle: 'Conversion Settings',
     outputModeLabel: 'Output Mode',
     outputModes: {
       split: 'Split pages',
       merged: 'Single PDF',
     },
-    sizeLimitLabel: 'Size Limit',
+    outputModeDesc: {
+      split: 'Each page = 1 PDF',
+      merged: 'Whole document = 1 PDF',
+    },
+    resolutionLabel: 'Resolution',
+    resolutionValue: 'Auto-fit 300 → 50 DPI',
+    modeRowLabel: 'Mode',
+    transferLabel: 'Data transfer',
+    transferValue: '0 bytes uploaded',
+    sizeLimitLabel: 'File Size Limit',
     sizeLimits: {
-      490: 'Up to 490 KB (Customs)',
-      950: 'Up to 950 KB (E-Portals)',
-      1900: 'Up to 1.9 MB (Banks)',
-      4500: 'Up to 4.5 MB (Full Package)',
+      490: 'Up to 490 KB (Strict · Customs Single Window)',
+      1900: 'Up to 1.9 MB (Extended · Banks)',
     },
     colorModeLabel: 'Color Mode',
     colorModes: {
       grayscale: 'Grayscale (B&W)',
-      bw_contrast: 'High-Contrast Scan',
-      color: 'Full Color',
+      color: 'Full Color (keep original)',
     },
-    convertBtn: 'Convert',
+    convertBtn: 'Convert documents',
     convertingBtn: 'Processing...',
-    clearBtn: 'Clear all',
-    downloadAllBtn: 'Download ZIP',
+    clearBtn: 'Clear',
+    queueTitle: 'Document Queue & Results',
+    downloadAllBtn: 'Download all (ZIP)',
     filterAll: 'All files',
     filterPending: 'Queued',
     filterDone: 'Ready',
-    emptyTitle: 'Add documents to convert',
-    emptyBody: 'Drag & drop PDF, DOC, DOCX, XLS, XLSX, or CSV files here — or click Add Files.',
-    emptyCta: 'Add Files',
+    emptyTitle: 'Queue is empty',
+    emptyBody:
+      'Add one or more PDF, Word, or Excel files. For customs we recommend the 490 KB limit; for banks, up to 1.9 MB or a single merged PDF.',
+    emptyCta: 'Select files',
     noSearchResults: 'No files match your search.',
     statusWait: 'Queued',
     statusWorking: 'Processing',
@@ -310,24 +351,25 @@ export const translations: Record<Language, TranslationDict> = {
     statusError: 'Error',
     pagesLabel: 'Pages',
     pageShort: 'Page',
-    mergedLabel: 'Single PDF',
+    mergedLabel: 'Full file',
     allPagesLabel: 'pages',
     pageProgress: (current, total) => `${current} of ${total}`,
     withinLimitLabel: 'Within limit',
     overLimitLabel: 'Over limit',
     savedLabel: 'saved',
+    compressionLabel: (pct) => `-${pct}% compressed`,
     previewBtn: 'Preview',
     downloadBtn: 'Download',
     removeBtn: 'Remove',
-    reconvertBtn: 'Re-run',
+    reconvertBtn: 'Reconvert',
     closeBtn: 'Close',
     prevPageBtn: 'Previous',
     nextPageBtn: 'Next',
     outputsCount: (n) => `${n} PDF`,
     statsFiles: (n) => `${n} file(s)`,
     statsPages: (n) => `${n} page(s)`,
-    standardsTitle: 'Bank & Customs PDF Requirements',
-    standardsSubtitle: 'Reference file limits for compliance document submissions.',
+    standardsTitle: 'Typical Bank & Customs PDF Requirements',
+    standardsSubtitle: 'Reference technical limits for submitting scanned and electronic PDF documents.',
     standardsCols: {
       portal: 'Portal / Use Case',
       limit: 'Limit',
@@ -355,6 +397,7 @@ export const translations: Record<Language, TranslationDict> = {
       },
     ],
     privacyTitle: 'Data Privacy',
+    privacySubtitle: 'All document operations run strictly locally inside your browser.',
     privacyPoints: [
       {
         title: 'Local Browser Execution',

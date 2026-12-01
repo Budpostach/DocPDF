@@ -79,24 +79,13 @@ function applyColorFilter(canvas: HTMLCanvasElement, mode: ColorMode): void {
   if (!ctx) return;
 
   const width = canvas.width;
-  const isHighContrast = mode === 'bw_contrast';
 
   for (let y = 0; y < canvas.height; y += 128) {
     const h = Math.min(128, canvas.height - y);
     const im = ctx.getImageData(0, y, width, h);
     const d = im.data;
     for (let i = 0; i < d.length; i += 4) {
-      let g = Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
-      if (isHighContrast) {
-        if (g > 218) {
-          g = 255;
-        } else if (g < 75) {
-          g = Math.max(0, Math.round(g * 0.72));
-        } else {
-          const norm = (g - 75) / (218 - 75);
-          g = Math.round(54 + norm * (248 - 54));
-        }
-      }
+      const g = Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
       d[i] = g;
       d[i + 1] = g;
       d[i + 2] = g;

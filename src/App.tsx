@@ -4,7 +4,6 @@ import { Header } from './components/Header';
 import { PreviewModal } from './components/PreviewModal';
 import { QueuePanel } from './components/QueuePanel';
 import { SettingsPanel } from './components/SettingsPanel';
-import { PrivacyPage, StandardsPage } from './components/StandardsSection';
 import { translations } from './i18n/translations';
 import {
   convertPdfDocument,
@@ -12,17 +11,9 @@ import {
   isSupportedDocumentFile,
   revokeItemOutputs,
 } from './services/pdfConverter';
-import {
-  AppPage,
-  ConversionSettings,
-  Language,
-  PresetId,
-  QueueFilter,
-  QueueItem,
-  ThemeMode,
-} from './types/pdf';
+import { ConversionSettings, Language, PresetId, QueueItem } from './types/pdf';
 
-const THEME_STORAGE_KEY = 'docgate_theme';
+const PRESET_ORDER: PresetId[] = ['customs_strict', 'bank_split', 'custom'];
 
 const PRESET_CONFIGS: Record<Exclude<PresetId, 'custom'>, Omit<ConversionSettings, 'preset'>> = {
   customs_strict: {
@@ -35,42 +26,15 @@ const PRESET_CONFIGS: Record<Exclude<PresetId, 'custom'>, Omit<ConversionSetting
     sizeLimitKb: 1900,
     colorMode: 'color',
   },
-  bank_single: {
-    outputMode: 'merged',
-    sizeLimitKb: 4500,
-    colorMode: 'bw_contrast',
-  },
 };
-
-function getInitialTheme(): ThemeMode {
-  try {
-    const saved = localStorage.getItem(THEME_STORAGE_KEY);
-    if (saved === 'dark' || saved === 'light') {
-      return saved;
-    }
-  } catch {
-    // Ignore storage access restrictions
-  }
-  return 'light';
-}
-
-function getPageFromHash(): AppPage {
-  const hash = window.location.hash.toLowerCase();
-  if (hash === '#standards') return 'standards';
-  if (hash === '#privacy') return 'privacy';
-  return 'files';
-}
 
 export default function App() {
   const [lang, setLang] = useState<Language>('ua');
-  const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
-  const [activePage, setActivePage] = useState<AppPage>(getPageFromHash);
   const [settings, setSettings] = useState<ConversionSettings>({
     preset: 'customs_strict',
     ...PRESET_CONFIGS.customs_strict,
   });
   const [queue, setQueue] = useState<QueueItem[]>([]);
-  const [filter, setFilter] = useState<QueueFilter>('all');
   const [busy, setBusy] = useState(false);
   const [previewTarget, setPreviewTarget] = useState<{ itemId: string; index: number } | null>(
     null,
@@ -79,42 +43,13 @@ export default function App() {
   const t = translations[lang];
 
   useEffect(() => {
-    const handleHashChange = () => {
-      setActivePage(getPageFromHash());
-    };
-    window.addEventListener('hashchange', handleHashChange);
-    return () => window.removeEventListener('hashchange', handleHashChange);
-  }, []);
-
-  useEffect(() => {
-    document.documentElement.classList.toggle('dark', theme === 'dark');
-    try {
-      localStorage.setItem(THEME_STORAGE_KEY, theme);
-    } catch {
-      // Ignore storage access restrictions
-    }
-  }, [theme]);
-
-  useEffect(() => {
+    document.documentElement.classList.remove('dark');
     document.documentElement.lang = lang === 'ua' ? 'uk' : 'en';
     document.title =
       lang === 'ua'
         ? 'DocGate PDF — Конвертер документів для банків і митниці'
         : 'DocGate PDF — Bank & Customs PDF Converter';
   }, [lang]);
-
-  const handleNavigate = (page: AppPage) => {
-    setActivePage(page);
-    const nextHash = page === 'files' ? '#files' : `#${page}`;
-    if (window.location.hash !== nextHash) {
-      window.history.pushState(null, '', nextHash);
-    }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const handleToggleTheme = () => {
-    setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
-  };
 
   const handleSelectPreset = (preset: PresetId) => {
     if (busy) return;
@@ -170,7 +105,6 @@ export default function App() {
       return [];
     });
     setPreviewTarget(null);
-    setFilter('all');
   };
 
   const runConversionForIds = async (targetIds: Set<string>, activeSettings: ConversionSettings) => {
@@ -254,67 +188,82 @@ export default function App() {
     : undefined;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#fafafa] dark:bg-[#0b0c0f] text-neutral-900 dark:text-neutral-100 transition-colors">
-      <Header
-        lang={lang}
-        onLangChange={setLang}
-        theme={theme}
-        onToggleTheme={handleToggleTheme}
-        activePage={activePage}
-        onNavigate={handleNavigate}
-        t={t}
-      />
+    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+      <Header lang={lang} onLangChange={setLang} t={t} />
 
-      <main id="converter" className="flex-1">
-        {activePage === 'files' && (
-          <div className="max-w-[1280px] mx-auto px-5 sm:px-8 pt-8 pb-14 grid lg:grid-cols-12 gap-8 items-start">
-            <QueuePanel
-              queue={queue}
-              filter={filter}
-              onFilterChange={setFilter}
-              onAddFiles={handleAddFiles}
-              onRemoveItem={handleRemoveItem}
-              onReconvertItem={handleReconvertItem}
-              onPreviewOutput={(item, index) =>
-                setPreviewTarget({ itemId: item.id, index })
-              }
-              onDownloadAllZip={handleDownloadAllZip}
-              busy={busy}
-              t={t}
-            />
+      <main id="converter" className="flex-1 scroll-mt-20">
+        {/* Hero & Quick Presets */}
+        <div className="bg-white border-b border-slate-200/80">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-7">
+            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 max-w-3xl [text-wrap:balance]">
+              {t.heroTitle}
+            </h1>
+            <p className="mt-2.5 text-sm sm:text-[15px] text-slate-600 max-w-2xl leading-relaxed">
+              {t.heroSubtitle}
+            </p>
 
-            <SettingsPanel
-              settings={settings}
-              onSelectPreset={handleSelectPreset}
-              onUpdateSettings={handleUpdateSettings}
-              onConvert={handleConvertPending}
-              onClear={handleClearQueue}
-              busy={busy}
-              canConvert={canConvert}
-              hasItems={queue.length > 0}
-              t={t}
-            />
+            <div className="mt-5 inline-flex flex-wrap items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-slate-100 border border-slate-200/80">
+              <span className="text-xs font-medium text-slate-500 px-1.5">
+                {t.presetsLabel}
+              </span>
+              {PRESET_ORDER.map((presetId) => {
+                const active = settings.preset === presetId;
+                return (
+                  <button
+                    key={presetId}
+                    type="button"
+                    disabled={busy}
+                    onClick={() => handleSelectPreset(presetId)}
+                    aria-pressed={active}
+                    title={t.presets[presetId].hint}
+                    className={`px-3 py-1.5 rounded-xl text-xs transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+                      active
+                        ? 'bg-white text-slate-900 font-semibold shadow-2xs border border-slate-200/80'
+                        : 'text-slate-600 hover:text-slate-900 hover:bg-white/60 font-medium'
+                    }`}
+                  >
+                    {t.presets[presetId].label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        )}
+        </div>
 
-        {activePage === 'standards' && (
-          <StandardsPage onBackToFiles={() => handleNavigate('files')} t={t} />
-        )}
+        {/* 2-Column Converter Workspace */}
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 grid lg:grid-cols-12 gap-6 items-start">
+          <SettingsPanel
+            settings={settings}
+            onUpdateSettings={handleUpdateSettings}
+            onAddFiles={handleAddFiles}
+            onConvert={handleConvertPending}
+            onClear={handleClearQueue}
+            busy={busy}
+            canConvert={canConvert}
+            hasItems={queue.length > 0}
+            t={t}
+          />
 
-        {activePage === 'privacy' && (
-          <PrivacyPage onBackToFiles={() => handleNavigate('files')} t={t} />
-        )}
+          <QueuePanel
+            queue={queue}
+            onAddFiles={handleAddFiles}
+            onRemoveItem={handleRemoveItem}
+            onReconvertItem={handleReconvertItem}
+            onPreviewOutput={(item, index) => setPreviewTarget({ itemId: item.id, index })}
+            onDownloadAllZip={handleDownloadAllZip}
+            busy={busy}
+            t={t}
+          />
+        </div>
       </main>
 
-      <Footer onNavigate={handleNavigate} t={t} />
+      <Footer t={t} />
 
       {previewItem && previewTarget && (
         <PreviewModal
           outputs={previewItem.outputs}
           activeIndex={previewTarget.index}
-          onSelectIndex={(index) =>
-            setPreviewTarget({ itemId: previewItem.id, index })
-          }
+          onSelectIndex={(index) => setPreviewTarget({ itemId: previewItem.id, index })}
           onClose={() => setPreviewTarget(null)}
           t={t}
         />
