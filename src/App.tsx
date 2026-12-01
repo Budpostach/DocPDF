@@ -15,7 +15,7 @@ import { ConversionSettings, Language, PresetId, QueueItem, ThemeMode } from './
 
 const THEME_STORAGE_KEY = 'docgate_theme';
 
-const PRESET_ORDER: PresetId[] = ['customs_strict', 'bank_split', 'custom'];
+const PRESET_ORDER: Exclude<PresetId, 'custom'>[] = ['customs_strict', 'bank_split'];
 
 const PRESET_CONFIGS: Record<Exclude<PresetId, 'custom'>, Omit<ConversionSettings, 'preset'>> = {
   customs_strict: {
@@ -215,7 +215,7 @@ export default function App() {
     : undefined;
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors">
+    <div className="min-h-screen flex flex-col bg-[#F5F5F7] dark:bg-black text-[#1D1D1F] dark:text-[#F5F5F7] transition-colors duration-200">
       <Header
         lang={lang}
         onLangChange={setLang}
@@ -224,47 +224,53 @@ export default function App() {
         t={t}
       />
 
-      <main id="converter" className="flex-1 scroll-mt-20">
-        {/* Hero & Quick Presets */}
-        <div className="bg-white dark:bg-slate-900 border-b border-slate-200/80 dark:border-slate-800 transition-colors">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-7">
-            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white max-w-3xl [text-wrap:balance]">
+      <main id="converter" className="flex-1 scroll-mt-16">
+        {/* Apple-inspired Minimalist Centered Hero & Presets */}
+        <section className="bg-white dark:bg-[#0D0D0F] border-b border-black/[0.06] dark:border-white/[0.08] transition-colors duration-200">
+          <div className="max-w-5xl mx-auto px-5 sm:px-8 pt-12 pb-10 text-center">
+            <h1 className="font-display text-[clamp(1.85rem,3.6vw,2.85rem)] font-semibold tracking-[-0.03em] leading-[1.12] text-[#1D1D1F] dark:text-[#F5F5F7] max-w-3xl mx-auto [text-wrap:balance]">
               {t.heroTitle}
             </h1>
-            <p className="mt-2.5 text-sm sm:text-[15px] text-slate-600 dark:text-slate-300 max-w-2xl leading-relaxed">
+            <p className="mt-3.5 text-[15px] sm:text-[17px] text-[#6E6E73] dark:text-[#A1A1A6] max-w-2xl mx-auto leading-[1.55] font-normal">
               {t.heroSubtitle}
             </p>
 
-            <div className="mt-5 inline-flex flex-wrap items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80">
-              <span className="text-xs font-medium text-slate-500 dark:text-slate-400 px-1.5">
+            <div className="mt-7 flex flex-col sm:inline-flex sm:flex-row items-center gap-2">
+              <span className="text-xs font-medium text-[#86868B] dark:text-[#86868B] px-1">
                 {t.presetsLabel}
               </span>
-              {PRESET_ORDER.map((presetId) => {
-                const active = settings.preset === presetId;
-                return (
-                  <button
-                    key={presetId}
-                    type="button"
-                    disabled={busy}
-                    onClick={() => handleSelectPreset(presetId)}
-                    aria-pressed={active}
-                    title={t.presets[presetId].hint}
-                    className={`px-3 py-1.5 rounded-xl text-xs transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
-                      active
-                        ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-semibold shadow-2xs border border-slate-200/80 dark:border-slate-700'
-                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-slate-700/60 font-medium'
-                    }`}
-                  >
-                    {t.presets[presetId].label}
-                  </button>
-                );
-              })}
+              <div
+                className="inline-flex flex-wrap items-center justify-center gap-1 p-1 rounded-full bg-[#F5F5F7] dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08]"
+                role="group"
+                aria-label={t.presetsLabel}
+              >
+                {PRESET_ORDER.map((presetId) => {
+                  const active = settings.preset === presetId;
+                  return (
+                    <button
+                      key={presetId}
+                      type="button"
+                      disabled={busy}
+                      onClick={() => handleSelectPreset(presetId)}
+                      aria-pressed={active}
+                      title={t.presets[presetId].hint}
+                      className={`px-4 py-1.5 rounded-full text-xs transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0071E3] ${
+                        active
+                          ? 'bg-white dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-white font-semibold shadow-2xs'
+                          : 'text-[#6E6E73] dark:text-[#A1A1A6] hover:text-[#1D1D1F] dark:hover:text-white font-medium'
+                      }`}
+                    >
+                      {t.presets[presetId].label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
-        </div>
+        </section>
 
-        {/* 2-Column Converter Workspace */}
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 grid lg:grid-cols-12 gap-6 items-start">
+        {/* 2-Column Workspace Canvas */}
+        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-9 grid lg:grid-cols-12 gap-7 items-start">
           <SettingsPanel
             settings={settings}
             onUpdateSettings={handleUpdateSettings}

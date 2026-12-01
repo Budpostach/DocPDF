@@ -51,25 +51,25 @@ export function PreviewModal({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-md flex items-center justify-center p-4"
     >
-      <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-slate-200 dark:border-slate-700 shadow-2xl">
-        <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white dark:bg-[#1C1C1E] rounded-[24px] max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-black/[0.08] dark:border-white/[0.1] shadow-2xl">
+        <div className="px-6 py-4 border-b border-black/[0.06] dark:border-white/[0.08] bg-[#FBFBFD] dark:bg-[#1C1C1E] flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <h3
               id="preview-modal-title"
-              className="font-semibold text-sm text-slate-900 dark:text-white truncate"
+              className="font-semibold text-sm text-[#1D1D1F] dark:text-[#F5F5F7] truncate"
             >
               {current.name}
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums mt-0.5 flex flex-wrap items-center gap-x-2">
+            <p className="text-xs text-[#6E6E73] dark:text-[#A1A1A6] tabular-nums mt-0.5 flex flex-wrap items-center gap-x-2">
               <span>
                 {current.isMergedDocument
                   ? `${t.mergedLabel} (${current.pageCount} ${t.allPagesLabel})`
                   : `${t.pageShort} ${current.pageNum}`}
               </span>
               <span aria-hidden="true">·</span>
-              <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">
+              <span className="font-mono font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
                 {formatBytes(current.bytes.byteLength)}
               </span>
               <span aria-hidden="true">·</span>
@@ -78,8 +78,8 @@ export function PreviewModal({
               <span
                 className={
                   current.withinLimit
-                    ? 'text-emerald-700 dark:text-emerald-400 font-semibold'
-                    : 'text-amber-600 dark:text-amber-400 font-semibold'
+                    ? 'text-[#15803D] dark:text-[#30D158] font-medium'
+                    : 'text-[#D97706] dark:text-[#FF9F0A] font-medium'
                 }
               >
                 {current.withinLimit ? t.withinLimitLabel : t.overLimitLabel}
@@ -95,7 +95,7 @@ export function PreviewModal({
                   disabled={!hasPrev}
                   onClick={() => onSelectIndex(activeIndex - 1)}
                   aria-label={t.prevPageBtn}
-                  className="h-8 w-8 inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                  className="h-8 w-8 inline-flex items-center justify-center rounded-full bg-[#F5F5F7] dark:bg-[#2C2C2E] hover:bg-[#E8E8ED] dark:hover:bg-[#3A3A3C] text-[#1D1D1F] dark:text-[#F5F5F7] disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0071E3]"
                 >
                   <ChevronLeft className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -104,7 +104,7 @@ export function PreviewModal({
                   disabled={!hasNext}
                   onClick={() => onSelectIndex(activeIndex + 1)}
                   aria-label={t.nextPageBtn}
-                  className="h-8 w-8 inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                  className="h-8 w-8 inline-flex items-center justify-center rounded-full bg-[#F5F5F7] dark:bg-[#2C2C2E] hover:bg-[#E8E8ED] dark:hover:bg-[#3A3A3C] text-[#1D1D1F] dark:text-[#F5F5F7] disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0071E3]"
                 >
                   <ChevronRight className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -114,7 +114,7 @@ export function PreviewModal({
             <button
               type="button"
               onClick={handleDownload}
-              className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+              className="inline-flex items-center gap-1.5 h-8 px-4 rounded-full bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#409CFF] text-white text-xs font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0071E3]"
             >
               <Download className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{t.downloadBtn}</span>
@@ -123,7 +123,7 @@ export function PreviewModal({
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+              className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-full bg-[#F5F5F7] dark:bg-[#2C2C2E] hover:bg-[#E8E8ED] dark:hover:bg-[#3A3A3C] text-[#1D1D1F] dark:text-[#F5F5F7] text-xs font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0071E3]"
             >
               <X className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{t.closeBtn}</span>
@@ -131,12 +131,12 @@ export function PreviewModal({
           </div>
         </div>
 
-        <div className="p-6 overflow-auto bg-slate-200/80 dark:bg-slate-950 flex-1 flex items-center justify-center">
+        <div className="p-6 overflow-auto bg-[#F5F5F7] dark:bg-black flex-1 flex items-center justify-center">
           <img
             src={current.previewUrl}
             alt={current.name}
             referrerPolicy="no-referrer"
-            className="max-w-full max-h-[74vh] object-contain bg-white rounded border border-slate-300 dark:border-slate-700 shadow-md"
+            className="max-w-full max-h-[74vh] object-contain bg-white rounded-lg border border-black/[0.08] dark:border-white/[0.1] shadow-md"
           />
         </div>
       </div>

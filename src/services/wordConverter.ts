@@ -364,10 +364,10 @@ function parseParagraphStyle(pPr: Element | null | undefined): ParagraphStyle {
   const spacingEl = firstChild(pPr, 'spacing');
   if (spacingEl) {
     const beforeAttr = getAttr(spacingEl, 'before');
-    if (beforeAttr !== null) style.spaceBefore = Math.min(36, Math.max(0, twipsToPt(beforeAttr)));
+    if (beforeAttr !== null) style.spaceBefore = Math.min(240, Math.max(0, twipsToPt(beforeAttr)));
 
     const afterAttr = getAttr(spacingEl, 'after');
-    if (afterAttr !== null) style.spaceAfter = Math.min(36, Math.max(0, twipsToPt(afterAttr)));
+    if (afterAttr !== null) style.spaceAfter = Math.min(240, Math.max(0, twipsToPt(afterAttr)));
 
     const lineAttr = getAttr(spacingEl, 'line');
     const lineRule = (getAttr(spacingEl, 'lineRule') ?? 'auto').toLowerCase();
@@ -667,28 +667,83 @@ function resolveZipTarget(basePartDir: string, target: string): string {
   return parts.join('/');
 }
 
-async function rasterizeImageToPngDataUri(dataUri: string): Promise<string | null> {
+interface ImageTransformSpec {
+  crop?: { l: number; t: number; r: number; b: number };
+  rotDeg?: number;
+  flipH?: boolean;
+  flipV?: boolean;
+}
+
+interface LoadedImageInfo {
+  uri: string;
+  naturalWidth: number;
+  naturalHeight: number;
+}
+
+function hasImageTransform(tx?: ImageTransformSpec): boolean {
+  if (!tx) return false;
+  if (tx.flipH || tx.flipV) return true;
+  if (tx.rotDeg && Math.abs(tx.rotDeg % 360) > 0.5) return true;
+  if (tx.crop) {
+    const { l, t, r, b } = tx.crop;
+    if (l > 0.002 || t > 0.002 || r > 0.002 || b > 0.002) return true;
+  }
+  return false;
+}
+
+async function rasterizeImageToPngDataUri(
+  dataUri: string,
+  tx?: ImageTransformSpec,
+): Promise<LoadedImageInfo | null> {
   if (typeof document === 'undefined' || typeof Image === 'undefined') return null;
   return new Promise((resolve) => {
     const img = new Image();
     img.onload = () => {
       try {
-        const w = img.naturalWidth || img.width;
-        const h = img.naturalHeight || img.height;
-        if (!w || !h) {
+        const rawW = img.naturalWidth || img.width;
+        const rawH = img.naturalHeight || img.height;
+        if (!rawW || !rawH) {
           resolve(null);
           return;
         }
+
+        const cropL = Math.max(0, Math.min(0.9, tx?.crop?.l ?? 0));
+        const cropT = Math.max(0, Math.min(0.9, tx?.crop?.t ?? 0));
+        const cropR = Math.max(0, Math.min(0.9 - cropL, tx?.crop?.r ?? 0));
+        const cropB = Math.max(0, Math.min(0.9 - cropT, tx?.crop?.b ?? 0));
+
+        const sx = Math.round(rawW * cropL);
+        const sy = Math.round(rawH * cropT);
+        const sw = Math.max(1, Math.round(rawW * (1 - cropL - cropR)));
+        const sh = Math.max(1, Math.round(rawH * (1 - cropT - cropB)));
+
+        const rotRad = ((tx?.rotDeg ?? 0) * Math.PI) / 180;
+        const cos = Math.abs(Math.cos(rotRad));
+        const sin = Math.abs(Math.sin(rotRad));
+        const outW = Math.max(1, Math.round(sw * cos + sh * sin));
+        const outH = Math.max(1, Math.round(sw * sin + sh * cos));
+
         const canvas = document.createElement('canvas');
-        canvas.width = w;
-        canvas.height = h;
+        canvas.width = outW;
+        canvas.height = outH;
         const ctx = canvas.getContext('2d');
         if (!ctx) {
           resolve(null);
           return;
         }
-        ctx.drawImage(img, 0, 0, w, h);
-        resolve(canvas.toDataURL('image/png'));
+
+        ctx.save();
+        ctx.translate(outW / 2, outH / 2);
+        if (rotRad !== 0) ctx.rotate(rotRad);
+        ctx.scale(tx?.flipH ? -1 : 1, tx?.flipV ? -1 : 1);
+        ctx.drawImage(img, sx, sy, sw, sh, -sw / 2, -sh / 2, sw, sh);
+        ctx.restore();
+
+        resolve({
+          uri: canvas.toDataURL('image/png'),
+          naturalWidth: outW,
+          naturalHeight: outH,
+        });
       } catch {
         resolve(null);
       }
@@ -701,13 +756,16 @@ async function rasterizeImageToPngDataUri(dataUri: string): Promise<string | nul
 async function loadImageAsPdfMakeDataUri(
   zip: JSZip,
   zipPath: string,
-  cache: Map<string, string | null>,
-): Promise<string | null> {
-  if (cache.has(zipPath)) return cache.get(zipPath) ?? null;
+  cache: Map<string, LoadedImageInfo | null>,
+  tx?: ImageTransformSpec,
+): Promise<LoadedImageInfo | null> {
+  const txKey = hasImageTransform(tx) ? JSON.stringify(tx) : '';
+  const cacheKey = `${zipPath}|${txKey}`;
+  if (cache.has(cacheKey)) return cache.get(cacheKey) ?? null;
 
   const entry = zip.file(zipPath);
   if (!entry) {
-    cache.set(zipPath, null);
+    cache.set(cacheKey, null);
     return null;
   }
 
@@ -715,18 +773,10 @@ async function loadImageAsPdfMakeDataUri(
   const bytes = await entry.async('uint8array');
   const base64 = uint8ToBase64(bytes);
 
-  if (ext === 'png') {
-    const uri = `data:image/png;base64,${base64}`;
-    cache.set(zipPath, uri);
-    return uri;
-  }
-  if (ext === 'jpg' || ext === 'jpeg') {
-    const uri = `data:image/jpeg;base64,${base64}`;
-    cache.set(zipPath, uri);
-    return uri;
-  }
-
   const mimeMap: Record<string, string> = {
+    png: 'image/png',
+    jpg: 'image/jpeg',
+    jpeg: 'image/jpeg',
     gif: 'image/gif',
     webp: 'image/webp',
     bmp: 'image/bmp',
@@ -734,12 +784,23 @@ async function loadImageAsPdfMakeDataUri(
   };
   const mime = mimeMap[ext];
   if (mime) {
-    const pngUri = await rasterizeImageToPngDataUri(`data:${mime};base64,${base64}`);
-    cache.set(zipPath, pngUri);
-    return pngUri;
+    const info = await rasterizeImageToPngDataUri(`data:${mime};base64,${base64}`, tx);
+    if (info) {
+      cache.set(cacheKey, info);
+      return info;
+    }
+    if (!txKey && (ext === 'png' || ext === 'jpg' || ext === 'jpeg')) {
+      const fallback: LoadedImageInfo = {
+        uri: `data:${mime};base64,${base64}`,
+        naturalWidth: 0,
+        naturalHeight: 0,
+      };
+      cache.set(cacheKey, fallback);
+      return fallback;
+    }
   }
 
-  cache.set(zipPath, null);
+  cache.set(cacheKey, null);
   return null;
 }
 
@@ -749,6 +810,7 @@ async function loadImageAsPdfMakeDataUri(
 
 interface AnchorSpec {
   behindDoc?: boolean;
+  wrapMode?: 'none' | 'topAndBottom' | 'square';
   posHRel?: string;
   posHXPt?: number;
   alignH?: string;
@@ -788,7 +850,7 @@ interface BuildContext {
   styles: StylesContext;
   numbering: NumberingMap;
   numCounters: Map<string, number>;
-  imageCache: Map<string, string | null>;
+  imageCache: Map<string, LoadedImageInfo | null>;
   page: PageGeometry;
 }
 
@@ -822,6 +884,65 @@ function parseVmlCssText(styleStr: string | null, prop: string): string | undefi
   return m ? m[1].trim().toLowerCase() : undefined;
 }
 
+function reconcileImageDimensions(
+  rawWPt: number | undefined,
+  rawHPt: number | undefined,
+  info: LoadedImageInfo,
+): { wPt: number; hPt: number } {
+  const natW = info.naturalWidth;
+  const natH = info.naturalHeight;
+  let wPt = rawWPt;
+  let hPt = rawHPt;
+
+  if (natW > 0 && natH > 0) {
+    const natRatio = natW / natH;
+    if (wPt && !hPt) {
+      hPt = wPt / natRatio;
+    } else if (hPt && !wPt) {
+      wPt = hPt * natRatio;
+    } else if (wPt && hPt) {
+      const boxRatio = wPt / hPt;
+      const skew = Math.max(boxRatio / natRatio, natRatio / boxRatio);
+      // Prevent extreme aspect distortion (e.g. squished circular stamps) while preserving box bounds
+      if (skew > 1.12 && natW >= 16 && natH >= 16 && wPt >= 24 && hPt >= 24) {
+        if (boxRatio > natRatio) {
+          wPt = hPt * natRatio;
+        } else {
+          hPt = wPt / natRatio;
+        }
+      }
+    }
+  }
+
+  return {
+    wPt: wPt ?? 140,
+    hPt: hPt ?? 60,
+  };
+}
+
+function parseOoxmlCropFraction(val: string | null): number {
+  if (!val) return 0;
+  const num = Number(val);
+  if (!Number.isFinite(num) || num <= 0) return 0;
+  return Math.min(0.9, num / 100000);
+}
+
+function parseVmlCropFraction(val: string | null): number {
+  if (!val) return 0;
+  const s = val.trim().toLowerCase();
+  if (s.endsWith('f')) {
+    const num = Number(s.slice(0, -1));
+    return Number.isFinite(num) && num > 0 ? Math.min(0.9, num / 65536) : 0;
+  }
+  if (s.endsWith('%')) {
+    const num = Number(s.slice(0, -1));
+    return Number.isFinite(num) && num > 0 ? Math.min(0.9, num / 100) : 0;
+  }
+  const num = Number(s);
+  if (!Number.isFinite(num) || num <= 0) return 0;
+  return num > 1 ? Math.min(0.9, num / 65536) : Math.min(0.9, num);
+}
+
 async function extractImagesFromDrawing(
   drawingEl: Element,
   rels: Map<string, RelEntry>,
@@ -834,8 +955,37 @@ async function extractImagesFromDrawing(
   const frameEl = anchorEl ?? inlineEl;
 
   const extEl = firstChild(frameEl, 'extent') ?? findDescendants(drawingEl, 'extent')[0];
-  const wPt = emuToPt(getAttr(extEl, 'cx')) ?? 140;
-  const hPt = emuToPt(getAttr(extEl, 'cy')) ?? 60;
+  let wPt = emuToPt(getAttr(extEl, 'cx'));
+  let hPt = emuToPt(getAttr(extEl, 'cy'));
+
+  // Extract DrawingML crop (a:srcRect) & rotation/flip (a:xfrm)
+  const blipFillEl = findDescendants(drawingEl, 'blipFill')[0];
+  const srcRectEl = firstChild(blipFillEl, 'srcRect');
+  const crop = srcRectEl
+    ? {
+        l: parseOoxmlCropFraction(getAttr(srcRectEl, 'l')),
+        t: parseOoxmlCropFraction(getAttr(srcRectEl, 't')),
+        r: parseOoxmlCropFraction(getAttr(srcRectEl, 'r')),
+        b: parseOoxmlCropFraction(getAttr(srcRectEl, 'b')),
+      }
+    : undefined;
+
+  const spPrEl = findDescendants(drawingEl, 'spPr')[0];
+  const xfrmEl = firstChild(spPrEl, 'xfrm');
+  const rotRaw = Number(getAttr(xfrmEl, 'rot') ?? '0');
+  const rotDeg = Number.isFinite(rotRaw) && rotRaw !== 0 ? rotRaw / 60000 : 0;
+  const flipH = getAttr(xfrmEl, 'flipH') === '1' || getAttr(xfrmEl, 'flipH') === 'true';
+  const flipV = getAttr(xfrmEl, 'flipV') === '1' || getAttr(xfrmEl, 'flipV') === 'true';
+
+  if (rotDeg && Math.abs((rotDeg % 180) - 90) < 25) {
+    const xfrmExt = firstChild(xfrmEl, 'ext');
+    const xW = emuToPt(getAttr(xfrmExt, 'cx'));
+    const xH = emuToPt(getAttr(xfrmExt, 'cy'));
+    if (xW && xH) {
+      wPt = xH;
+      hPt = xW;
+    }
+  }
 
   let anchor: AnchorSpec | undefined;
   if (anchorEl) {
@@ -850,8 +1000,20 @@ async function extractImagesFromDrawing(
     const behindAttr = (getAttr(anchorEl, 'behindDoc') ?? '').toLowerCase();
     const behindDoc = behindAttr === '1' || behindAttr === 'true';
 
+    let wrapMode: 'none' | 'topAndBottom' | 'square' = 'none';
+    if (firstChild(anchorEl, 'wrapTopAndBottom')) {
+      wrapMode = 'topAndBottom';
+    } else if (
+      firstChild(anchorEl, 'wrapSquare') ||
+      firstChild(anchorEl, 'wrapTight') ||
+      firstChild(anchorEl, 'wrapThrough')
+    ) {
+      wrapMode = 'square';
+    }
+
     anchor = {
       behindDoc,
+      wrapMode,
       posHRel,
       posHXPt,
       alignH,
@@ -862,19 +1024,108 @@ async function extractImagesFromDrawing(
   }
 
   const blips = findDescendants(drawingEl, 'blip');
+  const tx: ImageTransformSpec = { crop, rotDeg, flipH, flipV };
   for (const blip of blips) {
     const rId = getAttr(blip, 'embed') ?? getAttr(blip, 'link');
     if (!rId) continue;
     const rel = rels.get(rId);
     if (!rel) continue;
     const imgPath = resolveZipTarget(partDir, rel.target);
-    const dataUri = await loadImageAsPdfMakeDataUri(bctx.zip, imgPath, bctx.imageCache);
-    if (dataUri) {
+    const info = await loadImageAsPdfMakeDataUri(bctx.zip, imgPath, bctx.imageCache, tx);
+    if (info) {
+      const dims = reconcileImageDimensions(wPt, hPt, info);
       tokens.push({
         kind: 'image',
-        imageUri: dataUri,
-        widthPt: wPt,
-        heightPt: hPt,
+        imageUri: info.uri,
+        widthPt: dims.wPt,
+        heightPt: dims.hPt,
+        anchor,
+      });
+    }
+  }
+
+  return tokens;
+}
+
+async function extractImagesFromPict(
+  pictEl: Element,
+  rels: Map<string, RelEntry>,
+  partDir: string,
+  bctx: BuildContext,
+): Promise<RunToken[]> {
+  const tokens: RunToken[] = [];
+  const imagedatas = findDescendants(pictEl, 'imagedata');
+  const shape =
+    firstChild(pictEl, 'shape') ??
+    directChildren(pictEl).find((el) => localNameOf(el) !== 'shapetype') ??
+    pictEl;
+  const shapeStyle = getAttr(shape, 'style');
+  const wPt = parseVmlDimensionPt(shapeStyle, 'width');
+  const hPt = parseVmlDimensionPt(shapeStyle, 'height');
+  const rotVal = parseVmlCssText(shapeStyle, 'rotation');
+  const rotDeg = rotVal ? Number(rotVal.replace(/[^0-9.-]/g, '')) || 0 : 0;
+  const flipRaw = parseVmlCssText(shapeStyle, 'flip') ?? '';
+  const flipH = flipRaw.includes('x');
+  const flipV = flipRaw.includes('y');
+
+  let anchor: AnchorSpec | undefined;
+  if (parseVmlCssText(shapeStyle, 'position') === 'absolute') {
+    const zIdx = Number(parseVmlCssText(shapeStyle, 'z-index') ?? '0');
+    const posHXPt =
+      parseVmlDimensionPt(shapeStyle, 'margin-left', true) ??
+      parseVmlDimensionPt(shapeStyle, 'left', true);
+    const posVYPt =
+      parseVmlDimensionPt(shapeStyle, 'margin-top', true) ??
+      parseVmlDimensionPt(shapeStyle, 'top', true);
+    const alignH = parseVmlCssText(shapeStyle, 'mso-position-horizontal');
+    const alignV = parseVmlCssText(shapeStyle, 'mso-position-vertical');
+    const relH = parseVmlCssText(shapeStyle, 'mso-position-horizontal-relative') ?? 'column';
+    const relV = parseVmlCssText(shapeStyle, 'mso-position-vertical-relative') ?? 'paragraph';
+    const wrapEl = firstChild(shape, 'wrap');
+    const wrapType = (getAttr(wrapEl, 'type') ?? '').toLowerCase();
+    const wrapMode: 'none' | 'topAndBottom' | 'square' =
+      wrapType === 'topandbottom'
+        ? 'topAndBottom'
+        : wrapType === 'square' || wrapType === 'tight' || wrapType === 'through'
+          ? 'square'
+          : 'none';
+    anchor = {
+      behindDoc: Number.isFinite(zIdx) && zIdx < 0,
+      wrapMode,
+      posHRel: relH === 'text' ? 'column' : relH,
+      posHXPt,
+      alignH,
+      posVRel: relV === 'text' ? 'paragraph' : relV,
+      posVYPt,
+      alignV,
+    };
+  }
+
+  for (const im of imagedatas) {
+    const rId = getAttr(im, 'id');
+    if (!rId) continue;
+    const rel = rels.get(rId);
+    if (!rel) continue;
+    const imgPath = resolveZipTarget(partDir, rel.target);
+    const crop = {
+      l: parseVmlCropFraction(getAttr(im, 'cropleft')),
+      t: parseVmlCropFraction(getAttr(im, 'croptop')),
+      r: parseVmlCropFraction(getAttr(im, 'cropright')),
+      b: parseVmlCropFraction(getAttr(im, 'cropbottom')),
+    };
+    const info = await loadImageAsPdfMakeDataUri(bctx.zip, imgPath, bctx.imageCache, {
+      crop,
+      rotDeg,
+      flipH,
+      flipV,
+    });
+    if (info) {
+      const dims = reconcileImageDimensions(wPt, hPt, info);
+      tokens.push({
+        kind: 'image',
+        imageUri: info.uri,
+        widthPt: dims.wPt,
+        heightPt: dims.hPt,
         anchor,
       });
     }
@@ -926,61 +1177,29 @@ async function extractRunTokens(
       } else if (tag === 'drawing') {
         tokens.push(...(await extractImagesFromDrawing(child, rels, partDir, bctx)));
       } else if (tag === 'pict') {
-        const imagedatas = findDescendants(child, 'imagedata');
-        const shape =
-          firstChild(child, 'shape') ??
-          directChildren(child).find((el) => localNameOf(el) !== 'shapetype') ??
-          child;
-        const shapeStyle = getAttr(shape, 'style');
-        const wPt = parseVmlDimensionPt(shapeStyle, 'width') ?? 140;
-        const hPt = parseVmlDimensionPt(shapeStyle, 'height') ?? 60;
-
-        let anchor: AnchorSpec | undefined;
-        if (parseVmlCssText(shapeStyle, 'position') === 'absolute') {
-          const zIdx = Number(parseVmlCssText(shapeStyle, 'z-index') ?? '0');
-          const posHXPt =
-            parseVmlDimensionPt(shapeStyle, 'margin-left', true) ??
-            parseVmlDimensionPt(shapeStyle, 'left', true);
-          const posVYPt =
-            parseVmlDimensionPt(shapeStyle, 'margin-top', true) ??
-            parseVmlDimensionPt(shapeStyle, 'top', true);
-          const alignH = parseVmlCssText(shapeStyle, 'mso-position-horizontal');
-          const alignV = parseVmlCssText(shapeStyle, 'mso-position-vertical');
-          const relH = parseVmlCssText(shapeStyle, 'mso-position-horizontal-relative') ?? 'column';
-          const relV = parseVmlCssText(shapeStyle, 'mso-position-vertical-relative') ?? 'paragraph';
-          anchor = {
-            behindDoc: Number.isFinite(zIdx) && zIdx < 0,
-            posHRel: relH === 'text' ? 'column' : relH,
-            posHXPt,
-            alignH,
-            posVRel: relV === 'text' ? 'paragraph' : relV,
-            posVYPt,
-            alignV,
-          };
-        }
-
-        for (const im of imagedatas) {
-          const rId = getAttr(im, 'id');
-          if (!rId) continue;
-          const rel = rels.get(rId);
-          if (!rel) continue;
-          const imgPath = resolveZipTarget(partDir, rel.target);
-          const dataUri = await loadImageAsPdfMakeDataUri(bctx.zip, imgPath, bctx.imageCache);
-          if (dataUri) {
-            tokens.push({
-              kind: 'image',
-              imageUri: dataUri,
-              widthPt: wPt,
-              heightPt: hPt,
-              anchor,
-            });
-          }
-        }
+        tokens.push(...(await extractImagesFromPict(child, rels, partDir, bctx)));
       } else if (tag === 'AlternateContent') {
-        const choice = firstChild(child, 'Choice') ?? firstChild(child, 'Fallback');
+        const choice = firstChild(child, 'Choice');
+        const fallback = firstChild(child, 'Fallback');
+        let added = 0;
         if (choice) {
           for (const subDrawing of findDescendants(choice, 'drawing')) {
+            const sub = await extractImagesFromDrawing(subDrawing, rels, partDir, bctx);
+            tokens.push(...sub);
+            added += sub.length;
+          }
+          for (const subPict of findDescendants(choice, 'pict')) {
+            const sub = await extractImagesFromPict(subPict, rels, partDir, bctx);
+            tokens.push(...sub);
+            added += sub.length;
+          }
+        }
+        if (added === 0 && fallback) {
+          for (const subDrawing of findDescendants(fallback, 'drawing')) {
             tokens.push(...(await extractImagesFromDrawing(subDrawing, rels, partDir, bctx)));
+          }
+          for (const subPict of findDescendants(fallback, 'pict')) {
+            tokens.push(...(await extractImagesFromPict(subPict, rels, partDir, bctx)));
           }
         }
       }
@@ -1248,6 +1467,7 @@ async function buildParagraphContent(
   bctx: BuildContext,
   insideCell: boolean,
   hasFollowingPageBreak = false,
+  inHeaderFooter = false,
 ): Promise<ParsedParagraphResult> {
   const pPrEl = firstChild(pEl, 'pPr');
   const styleId = getAttr(firstChild(pPrEl, 'pStyle'), 'val');
@@ -1307,17 +1527,66 @@ async function buildParagraphContent(
 
   // Empty paragraph containing only floating anchored image(s)
   if (!hasVisibleText && inlineImages.length === 0 && anchoredNodes.length > 0) {
+    // Check if an anchored image has topAndBottom wrapping or wide centered square wrapping
+    const flowSpacerH = anchoredImages.reduce((maxH, im) => {
+      const a = im.anchor;
+      if (!a) return maxH;
+      const occupiesVerticalFlow =
+        a.wrapMode === 'topAndBottom' ||
+        (a.wrapMode === 'square' && (im.widthPt ?? 0) > maxWidthPt * 0.45);
+      if (!occupiesVerticalFlow) return maxH;
+      const offsetY = a.posVYPt ?? 0;
+      const needed = Math.max(0, (im.heightPt ?? 0) + (a.posVRel === 'paragraph' || a.posVRel === 'line' ? offsetY : 0));
+      return Math.max(maxH, needed);
+    }, 0);
+
+    const headerAnchorH = anchoredImages.reduce(
+      (maxH, im) => Math.max(maxH, (im.heightPt ?? 0) + Math.max(0, im.anchor?.posVYPt ?? 0)),
+      0,
+    );
+
+    const effectiveLineH = Math.max(8, baseFontSize * lineHeight);
+    const flowItems: Content[] = [...anchoredNodes];
+    let estH = headerAnchorH * 0.85;
+
+    if (flowSpacerH > 2 && !hasPageBreak && !foundInlinePageBreak && !hasFollowingPageBreak) {
+      flowItems.push({
+        text: ' ',
+        fontSize: 4,
+        margin: [0, 0, 0, Math.max(spaceAfter, Math.round(flowSpacerH))],
+      });
+      estH = Math.max(flowSpacerH + spaceBefore, effectiveLineH + spaceBefore + spaceAfter);
+    } else if (
+      !insideCell &&
+      !inHeaderFooter &&
+      !hasPageBreak &&
+      !foundInlinePageBreak &&
+      !hasFollowingPageBreak
+    ) {
+      flowItems.push({
+        text: ' ',
+        fontSize: Number(baseFontSize.toFixed(1)),
+        lineHeight,
+        margin: [0, 0, 0, spaceAfter],
+      });
+      estH = Math.max(estH, effectiveLineH + spaceBefore + spaceAfter);
+    }
+
+    const stackMargin: [number, number, number, number] | undefined =
+      spaceBefore > 0 && !inHeaderFooter ? [0, spaceBefore, 0, 0] : undefined;
+
     const wrapped: Content =
-      anchoredNodes.length === 1 && !hasPageBreak && !foundInlinePageBreak && !hasFollowingPageBreak
-        ? anchoredNodes[0]
+      flowItems.length === 1 && !stackMargin && !hasPageBreak && !foundInlinePageBreak && !hasFollowingPageBreak
+        ? flowItems[0]
         : {
-            stack: anchoredNodes,
+            stack: flowItems,
+            ...(stackMargin ? { margin: stackMargin } : {}),
             ...(hasPageBreak ? { pageBreak: 'before' as const } : {}),
             ...(foundInlinePageBreak || hasFollowingPageBreak ? { pageBreak: 'after' as const } : {}),
           };
     return {
       content: wrapped,
-      estimatedHeightPt: 0,
+      estimatedHeightPt: estH,
       hasPageBreak: hasPageBreak || foundInlinePageBreak,
     };
   }
@@ -1336,10 +1605,23 @@ async function buildParagraphContent(
         hasPageBreak: true,
       };
     }
-    const spacerH = insideCell ? 3 : Math.max(4, Math.min(14, baseFontSize * 0.65));
+    if (insideCell) {
+      const spacerH = 3;
+      return {
+        content: { text: ' ', fontSize: 3, margin: [0, 0, 0, 0] },
+        estimatedHeightPt: spacerH,
+        hasPageBreak: false,
+      };
+    }
+    const effectiveLineH = Math.max(8, baseFontSize * lineHeight);
     return {
-      content: { text: ' ', fontSize: Math.max(3, Math.round(spacerH * 0.7)), margin: [0, 0, 0, 0] },
-      estimatedHeightPt: spacerH,
+      content: {
+        text: ' ',
+        fontSize: Number(baseFontSize.toFixed(1)),
+        lineHeight,
+        margin: [0, spaceBefore, 0, spaceAfter],
+      },
+      estimatedHeightPt: effectiveLineH + spaceBefore + spaceAfter,
       hasPageBreak: false,
     };
   }
@@ -1460,6 +1742,7 @@ async function buildParagraphContent(
   });
 
   // Handle leading tabs before the first text (e.g. "\tЛист щодо...")
+  const baseFirstIndent = !insideCell && !pStyle.numId ? (pStyle.firstLineIndent ?? 0) : 0;
   if (
     !insideCell &&
     tabGroups.length > 1 &&
@@ -1468,7 +1751,10 @@ async function buildParagraphContent(
   ) {
     const leadingTabsCount = nonEmptyGroupIndices[0];
     const tabPos = pStyle.tabs?.[leadingTabsCount - 1]?.posPt;
-    const extraIndent = tabPos && tabPos > leftMargin ? Math.min(180, tabPos) : leftMargin + leadingTabsCount * 28;
+    const extraIndent =
+      tabPos && tabPos > leftMargin
+        ? Math.min(180, tabPos)
+        : Math.max(leftMargin + baseFirstIndent, leftMargin + leadingTabsCount * 28);
     const spans = tabGroups[nonEmptyGroupIndices[0]];
     if (listPrefix) spans.unshift(buildTextSpan(listPrefix, pStyle.runStyle));
     const totalChars = spans.map((s) => s.text).join('').length;
@@ -1493,14 +1779,28 @@ async function buildParagraphContent(
 
   // Signature / multi-column tab lines at top level (e.g. "Директор ПП «Будпостач» \t Шитлін Д.В.")
   if (!insideCell && tabGroups.length >= 2 && nonEmptyGroupIndices.length >= 2) {
+    const leadingTabsCount = nonEmptyGroupIndices[0];
+    const leadingTabPos = leadingTabsCount > 0 ? pStyle.tabs?.[leadingTabsCount - 1]?.posPt : undefined;
+    const effectiveLeftMargin =
+      leadingTabsCount > 0
+        ? leadingTabPos && leadingTabPos > leftMargin
+          ? Math.min(180, leadingTabPos)
+          : Math.max(leftMargin + baseFirstIndent, leftMargin + leadingTabsCount * 28)
+        : leftMargin + baseFirstIndent;
+
     const activeGroups = tabGroups
       .filter((grp) => grp.map((s) => s.text).join('').trim().length > 0)
       .slice(0, 4);
 
+    const lastNonEmptyIdx = nonEmptyGroupIndices[nonEmptyGroupIndices.length - 1];
+    const rightTab = pStyle.tabs?.[lastNonEmptyIdx - 1] ?? pStyle.tabs?.[pStyle.tabs.length - 1];
+    const effectiveRightMargin =
+      rightTab && rightTab.posPt > effectiveLeftMargin + 60 && rightTab.posPt < maxWidthPt - 6
+        ? Math.max(rightMargin, Math.round(maxWidthPt - rightTab.posPt))
+        : rightMargin;
+
     if (activeGroups.length === 2) {
-      const rightTab = pStyle.tabs?.[pStyle.tabs.length - 1];
-      const rightAlign =
-        rightTab?.val === 'center' ? 'center' : 'right';
+      const rightAlign = rightTab?.val === 'center' ? 'center' : 'right';
       return attachAnchoredImages(
         {
           content: {
@@ -1521,7 +1821,7 @@ async function buildParagraphContent(
               },
             ],
             columnGap: 12,
-            margin: [leftMargin, spaceBefore, rightMargin, spaceAfter],
+            margin: [effectiveLeftMargin, spaceBefore, effectiveRightMargin, spaceAfter],
             ...(hasPageBreak ? { pageBreak: 'before' as const } : {}),
           },
           estimatedHeightPt: baseFontSize * lineHeight + spaceBefore + spaceAfter,
@@ -1543,7 +1843,7 @@ async function buildParagraphContent(
               alignment: i === activeGroups.length - 1 ? 'right' : 'left',
             })),
             columnGap: 8,
-            margin: [leftMargin, spaceBefore, rightMargin, spaceAfter],
+            margin: [effectiveLeftMargin, spaceBefore, effectiveRightMargin, spaceAfter],
             ...(hasPageBreak ? { pageBreak: 'before' as const } : {}),
           },
           estimatedHeightPt: baseFontSize * lineHeight + spaceBefore + spaceAfter,
@@ -2024,6 +2324,7 @@ async function parseBlockElements(
   rels: Map<string, RelEntry>,
   partDir: string,
   bctx: BuildContext,
+  inHeaderFooter = false,
 ): Promise<{ items: Content[]; estimatedHeightPt: number }> {
   const items: Content[] = [];
   let totalHeight = 0;
@@ -2041,6 +2342,7 @@ async function parseBlockElements(
         bctx,
         false,
         hasSectionBreak,
+        inHeaderFooter,
       );
       if (res.content) {
         items.push(res.content);
@@ -2053,7 +2355,7 @@ async function parseBlockElements(
     } else if (tag === 'sdt') {
       const sdtContent = firstChild(child, 'sdtContent');
       if (sdtContent) {
-        const sub = await parseBlockElements(sdtContent, maxWidthPt, rels, partDir, bctx);
+        const sub = await parseBlockElements(sdtContent, maxWidthPt, rels, partDir, bctx, inHeaderFooter);
         items.push(...sub.items);
         totalHeight += sub.estimatedHeightPt;
       }
@@ -2101,7 +2403,7 @@ async function parseHeaderOrFooterPart(
   const root = doc.documentElement;
   if (!root) return { items: [], estimatedHeightPt: 0 };
 
-  const parsed = await parseBlockElements(root, usableWidthPt, rels, partDir, bctx);
+  const parsed = await parseBlockElements(root, usableWidthPt, rels, partDir, bctx, true);
 
   // Trim trailing spacer paragraphs in headers/footers to keep margins clean
   while (parsed.items.length > 0) {
@@ -2150,12 +2452,12 @@ async function convertDocxToPdfBytes(buffer: ArrayBuffer): Promise<Uint8Array> {
     pageWidthPt > pageHeightPt ? 'landscape' : 'portrait';
 
   const pgMarEl = firstChild(sectPr, 'pgMar');
-  let marginTop = Math.max(24, Math.min(110, twipsToPt(getAttr(pgMarEl, 'top'), 56.7)));
-  const marginRight = Math.max(24, Math.min(110, twipsToPt(getAttr(pgMarEl, 'right'), 42.5)));
-  let marginBottom = Math.max(24, Math.min(110, twipsToPt(getAttr(pgMarEl, 'bottom'), 56.7)));
-  const marginLeft = Math.max(24, Math.min(110, twipsToPt(getAttr(pgMarEl, 'left'), 68.0)));
-  const headerTopOffset = Math.max(12, Math.min(48, twipsToPt(getAttr(pgMarEl, 'header'), 20)));
-  const footerBottomOffset = Math.max(12, Math.min(48, twipsToPt(getAttr(pgMarEl, 'footer'), 20)));
+  let marginTop = Math.max(24, Math.min(140, twipsToPt(getAttr(pgMarEl, 'top'), 56.7)));
+  const marginRight = Math.max(24, Math.min(140, twipsToPt(getAttr(pgMarEl, 'right'), 42.5)));
+  let marginBottom = Math.max(24, Math.min(140, twipsToPt(getAttr(pgMarEl, 'bottom'), 56.7)));
+  const marginLeft = Math.max(24, Math.min(140, twipsToPt(getAttr(pgMarEl, 'left'), 68.0)));
+  const headerTopOffset = Math.max(14, Math.min(72, twipsToPt(getAttr(pgMarEl, 'header'), 35.4)));
+  const footerBottomOffset = Math.max(14, Math.min(72, twipsToPt(getAttr(pgMarEl, 'footer'), 35.4)));
 
   const usableWidthPt = Math.max(200, pageWidthPt - marginLeft - marginRight);
 

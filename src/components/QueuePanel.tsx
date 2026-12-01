@@ -95,10 +95,10 @@ export function QueuePanel({
         setIsDragging(false);
         handleFiles(e.dataTransfer.files);
       }}
-      className={`lg:col-span-8 bg-white dark:bg-slate-900 border rounded-2xl p-5 sm:p-6 shadow-2xs relative transition-colors ${
+      className={`lg:col-span-8 bg-white dark:bg-[#1C1C1E] border rounded-[22px] p-6 sm:p-7 relative transition-colors duration-200 ${
         isDragging
-          ? 'border-blue-600 ring-2 ring-blue-600/20'
-          : 'border-slate-200/90 dark:border-slate-800'
+          ? 'border-[#0071E3] ring-2 ring-[#0071E3]/20 dark:border-[#2997FF]'
+          : 'border-black/[0.06] dark:border-white/[0.08]'
       }`}
     >
       <input
@@ -115,13 +115,13 @@ export function QueuePanel({
       />
 
       {/* Card Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-black/[0.06] dark:border-white/[0.08]">
         <div>
-          <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">
+          <h2 className="font-display font-semibold text-[18px] tracking-[-0.015em] text-[#1D1D1F] dark:text-[#F5F5F7]">
             {t.queueTitle}
           </h2>
           {queue.length > 0 && (
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums flex flex-wrap items-center gap-x-2">
+            <p className="text-xs text-[#6E6E73] dark:text-[#A1A1A6] mt-1 tabular-nums flex flex-wrap items-center gap-x-2">
               <span>{t.statsFiles(queue.length)}</span>
               {stats.totalPages > 0 && (
                 <>
@@ -132,7 +132,7 @@ export function QueuePanel({
               {stats.totalOutBytes > 0 && (
                 <>
                   <span aria-hidden="true">·</span>
-                  <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">
+                  <span className="font-mono font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
                     {formatBytes(stats.totalOutBytes)}
                   </span>
                 </>
@@ -140,7 +140,7 @@ export function QueuePanel({
               {stats.savedPct > 0 && (
                 <>
                   <span aria-hidden="true">·</span>
-                  <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                  <span className="font-medium text-[#15803D] dark:text-[#30D158]">
                     {t.compressionLabel(stats.savedPct)}
                   </span>
                 </>
@@ -154,9 +154,9 @@ export function QueuePanel({
             type="button"
             disabled={busy}
             onClick={onDownloadAllZip}
-            className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-200 text-white dark:text-slate-950 text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 dark:focus-visible:ring-white"
+            className="inline-flex items-center gap-2 h-9 px-4 rounded-full bg-[#1D1D1F] hover:bg-[#333336] dark:bg-[#F5F5F7] dark:hover:bg-white text-white dark:text-[#1D1D1F] text-xs font-medium transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0071E3]"
           >
-            <FolderArchive className="w-4 h-4" aria-hidden="true" />
+            <FolderArchive className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{t.downloadAllBtn}</span>
           </button>
         )}
@@ -165,21 +165,21 @@ export function QueuePanel({
       {/* Queue Body */}
       <div className="mt-5 space-y-4">
         {queue.length === 0 ? (
-          <div className="py-16 px-4 text-center flex flex-col items-center justify-center">
-            <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 flex items-center justify-center text-slate-400 dark:text-slate-500 mb-4">
-              <FileText className="w-5 h-5" aria-hidden="true" />
+          <div className="py-20 px-4 text-center flex flex-col items-center justify-center">
+            <div className="w-14 h-14 rounded-2xl bg-[#F5F5F7] dark:bg-[#2C2C2E] flex items-center justify-center text-[#86868B] dark:text-[#A1A1A6] mb-5">
+              <FileText className="w-6 h-6 stroke-[1.6]" aria-hidden="true" />
             </div>
-            <h3 className="font-display font-semibold text-base text-slate-900 dark:text-white">
+            <h3 className="font-display font-semibold text-[18px] tracking-[-0.015em] text-[#1D1D1F] dark:text-[#F5F5F7]">
               {t.emptyTitle}
             </h3>
-            <p className="mt-1.5 text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md leading-relaxed">
+            <p className="mt-2 text-[13px] sm:text-sm text-[#6E6E73] dark:text-[#A1A1A6] max-w-md leading-relaxed">
               {t.emptyBody}
             </p>
             <button
               type="button"
               disabled={busy}
               onClick={() => fileInputRef.current?.click()}
-              className="mt-5 h-10 px-5 rounded-xl bg-blue-600 hover:bg-blue-700 dark:hover:bg-blue-500 text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+              className="mt-6 h-10 px-6 rounded-full bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#409CFF] text-white text-[13px] font-medium transition-colors duration-150 cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0071E3]"
             >
               {t.emptyCta}
             </button>
@@ -192,18 +192,18 @@ export function QueuePanel({
             return (
               <article
                 key={item.id}
-                className="border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3 bg-white dark:bg-slate-950/40"
+                className="rounded-2xl p-4 sm:p-5 space-y-3.5 bg-[#F5F5F7]/70 dark:bg-[#2C2C2E]/45 border border-black/[0.05] dark:border-white/[0.06]"
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="min-w-0">
                     <p
-                      className="font-semibold text-sm text-slate-900 dark:text-white break-all"
+                      className="font-semibold text-sm text-[#1D1D1F] dark:text-[#F5F5F7] break-all"
                       title={item.file.name}
                     >
                       {item.file.name}
                     </p>
-                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                      <span className="font-mono font-medium text-slate-600 dark:text-slate-300">
+                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#6E6E73] dark:text-[#A1A1A6] tabular-nums">
+                      <span className="font-mono font-medium text-[#1D1D1F] dark:text-[#E5E5EA]">
                         {getDocumentFormatLabel(item.file.name)}
                       </span>
                       <span aria-hidden="true">·</span>
@@ -218,13 +218,13 @@ export function QueuePanel({
                       )}
                       <span aria-hidden="true">·</span>
                       {item.status === 'wait' && (
-                        <span className="inline-flex items-center gap-1 text-slate-500 dark:text-slate-400 font-medium">
+                        <span className="inline-flex items-center gap-1 text-[#6E6E73] dark:text-[#A1A1A6] font-medium">
                           <Clock className="w-3.5 h-3.5" aria-hidden="true" />
                           {t.statusWait}
                         </span>
                       )}
                       {item.status === 'working' && (
-                        <span className="inline-flex items-center gap-1.5 text-blue-600 dark:text-blue-400 font-medium">
+                        <span className="inline-flex items-center gap-1.5 text-[#0071E3] dark:text-[#2997FF] font-medium">
                           <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
                           {t.statusWorking}
                           {item.pages > 0
@@ -233,13 +233,13 @@ export function QueuePanel({
                         </span>
                       )}
                       {item.status === 'done' && (
-                        <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 font-semibold">
+                        <span className="inline-flex items-center gap-1 text-[#15803D] dark:text-[#30D158] font-medium">
                           <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                           {t.statusDone}
                         </span>
                       )}
                       {item.status === 'error' && (
-                        <span className="inline-flex items-center gap-1 text-rose-600 dark:text-rose-400 font-medium">
+                        <span className="inline-flex items-center gap-1 text-[#DC2626] dark:text-[#FF453A] font-medium">
                           <AlertCircle className="w-3.5 h-3.5" aria-hidden="true" />
                           {t.statusError}: {item.error}
                         </span>
@@ -253,9 +253,9 @@ export function QueuePanel({
                         type="button"
                         disabled={busy}
                         onClick={() => onReconvertItem(item.id)}
-                        className="h-8 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer disabled:opacity-45"
+                        className="h-8 px-3 rounded-full bg-white dark:bg-[#3A3A3C] border border-black/[0.06] dark:border-white/[0.08] hover:bg-[#E8E8ED] dark:hover:bg-[#48484A] text-[#1D1D1F] dark:text-[#F5F5F7] text-xs font-medium inline-flex items-center gap-1.5 transition-colors duration-150 whitespace-nowrap cursor-pointer disabled:opacity-45"
                       >
-                        <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                        <RotateCcw className="w-3 h-3" aria-hidden="true" />
                         <span>{t.reconvertBtn}</span>
                       </button>
                     )}
@@ -264,34 +264,34 @@ export function QueuePanel({
                       type="button"
                       disabled={busy}
                       onClick={() => onRemoveItem(item.id)}
-                      className="h-8 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-rose-700 dark:hover:text-rose-400 hover:border-rose-200 dark:hover:border-rose-800 text-slate-600 dark:text-slate-300 text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer disabled:opacity-45"
+                      className="h-8 px-3 rounded-full bg-white dark:bg-[#3A3A3C] border border-black/[0.06] dark:border-white/[0.08] hover:bg-[#FFE5E5] dark:hover:bg-[#FF453A]/20 hover:text-[#DC2626] dark:hover:text-[#FF453A] text-[#6E6E73] dark:text-[#A1A1A6] text-xs font-medium inline-flex items-center gap-1.5 transition-colors duration-150 whitespace-nowrap cursor-pointer disabled:opacity-45"
                     >
-                      <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      <Trash2 className="w-3 h-3" aria-hidden="true" />
                       <span>{t.removeBtn}</span>
                     </button>
                   </div>
                 </div>
 
                 {item.status === 'working' && (
-                  <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                  <div className="w-full h-1 bg-black/[0.08] dark:bg-white/[0.12] rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-blue-600 transition-all duration-200"
+                      className="h-full bg-[#0071E3] dark:bg-[#0A84FF] transition-all duration-200"
                       style={{ width: `${Math.max(8, progressPercent)}%` }}
                     />
                   </div>
                 )}
 
                 {item.outputs.length > 0 && (
-                  <div className="border-t border-slate-100 dark:border-slate-800 pt-3 grid sm:grid-cols-2 md:grid-cols-3 gap-3">
+                  <div className="border-t border-black/[0.06] dark:border-white/[0.08] pt-3.5 grid sm:grid-cols-2 md:grid-cols-3 gap-3.5">
                     {item.outputs.map((out, oi) => (
                       <div
                         key={out.id}
-                        className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 rounded-xl p-3 flex flex-col justify-between gap-2.5"
+                        className="bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] rounded-xl p-3 flex flex-col justify-between gap-2.5"
                       >
                         <button
                           type="button"
                           onClick={() => onPreviewOutput(item, oi)}
-                          className="group relative w-full h-36 bg-white dark:bg-slate-950 border border-slate-200/80 dark:border-slate-700 rounded-lg overflow-hidden flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                          className="group relative w-full h-36 bg-[#F5F5F7] dark:bg-black/60 rounded-lg overflow-hidden flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0071E3]"
                         >
                           <img
                             src={out.previewUrl}
@@ -299,8 +299,8 @@ export function QueuePanel({
                             referrerPolicy="no-referrer"
                             className="max-h-full max-w-full object-contain transition-transform duration-150 group-hover:scale-[1.03]"
                           />
-                          <span className="absolute inset-0 bg-slate-900/0 group-hover:bg-slate-900/35 transition-colors flex items-center justify-center">
-                            <span className="opacity-0 group-hover:opacity-100 inline-flex items-center gap-1.5 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-xs font-semibold px-3 py-1.5 rounded-lg shadow-sm transition-opacity">
+                          <span className="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors flex items-center justify-center">
+                            <span className="opacity-0 group-hover:opacity-100 inline-flex items-center gap-1.5 bg-white/95 dark:bg-[#1C1C1E]/95 text-[#1D1D1F] dark:text-white text-xs font-medium px-3.5 py-1.5 rounded-full shadow-sm transition-opacity">
                               <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                               {t.previewBtn}
                             </span>
@@ -310,7 +310,7 @@ export function QueuePanel({
                         <div className="flex items-end justify-between gap-2">
                           <div className="min-w-0">
                             <p
-                              className="text-xs font-semibold text-slate-900 dark:text-white truncate"
+                              className="text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] truncate"
                               title={out.name}
                             >
                               {out.isMergedDocument
@@ -321,19 +321,19 @@ export function QueuePanel({
                               <span
                                 className={
                                   out.withinLimit
-                                    ? 'text-emerald-700 dark:text-emerald-400 font-semibold'
-                                    : 'text-amber-600 dark:text-amber-400 font-semibold'
+                                    ? 'text-[#15803D] dark:text-[#30D158] font-medium'
+                                    : 'text-[#D97706] dark:text-[#FF9F0A] font-medium'
                                 }
                               >
                                 {formatBytes(out.bytes.byteLength)}
                               </span>
                               <span
                                 aria-hidden="true"
-                                className="text-slate-400 dark:text-slate-500"
+                                className="text-[#86868B]"
                               >
                                 ·
                               </span>
-                              <span className="text-slate-500 dark:text-slate-400">
+                              <span className="text-[#6E6E73] dark:text-[#A1A1A6]">
                                 {out.dpi} DPI
                               </span>
                             </p>
@@ -342,9 +342,9 @@ export function QueuePanel({
                           <button
                             type="button"
                             onClick={() => handleDownloadOutput(out)}
-                            className="h-8 px-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors shrink-0 whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                            className="h-7 px-3 rounded-full bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#409CFF] text-white text-[11px] font-medium inline-flex items-center gap-1 transition-colors duration-150 shrink-0 whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0071E3]"
                           >
-                            <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                            <Download className="w-3 h-3" aria-hidden="true" />
                             <span>{t.downloadBtn}</span>
                           </button>
                         </div>
@@ -359,10 +359,10 @@ export function QueuePanel({
       </div>
 
       {isDragging && (
-        <div className="pointer-events-none absolute inset-0 rounded-2xl bg-blue-50/90 dark:bg-slate-900/90 border-2 border-dashed border-blue-600 dark:border-blue-500 flex items-center justify-center">
-          <div className="flex flex-col items-center gap-2 text-slate-900 dark:text-white">
+        <div className="pointer-events-none absolute inset-0 rounded-[22px] bg-white/90 dark:bg-[#1C1C1E]/90 backdrop-blur-sm border-2 border-dashed border-[#0071E3] dark:border-[#2997FF] flex items-center justify-center">
+          <div className="flex flex-col items-center gap-2 text-[#1D1D1F] dark:text-[#F5F5F7]">
             <CloudUpload
-              className="w-8 h-8 text-blue-600 dark:text-blue-400"
+              className="w-8 h-8 text-[#0071E3] dark:text-[#2997FF]"
               aria-hidden="true"
             />
             <span className="text-sm font-semibold">{t.dropOverlayTitle}</span>
