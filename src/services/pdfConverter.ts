@@ -98,15 +98,47 @@ function yieldFrame(): Promise<void> {
   return new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
 }
 
+function dataUrlToUint8Array(dataUrl: string): Uint8Array<ArrayBuffer> {
+  const commaIdx = dataUrl.indexOf(',');
+  const base64 = commaIdx >= 0 ? dataUrl.slice(commaIdx + 1) : dataUrl;
+  const bin = atob(base64);
+  const buffer = new ArrayBuffer(bin.length);
+  const bytes = new Uint8Array(buffer);
+  for (let i = 0; i < bin.length; i++) {
+    bytes[i] = bin.charCodeAt(i);
+  }
+  return bytes;
+}
+
 function canvasToJpegBytes(
   canvas: HTMLCanvasElement,
   quality: number,
 ): Promise<{ blob: Blob; bytes: Uint8Array }> {
   return new Promise((resolve, reject) => {
+    const fallbackToDataUrl = () => {
+      try {
+        const dataUrl = canvas.toDataURL('image/jpeg', quality);
+        if (!dataUrl || !dataUrl.startsWith('data:image/jpeg')) {
+          reject(new Error('Failed to encode page image'));
+          return;
+        }
+        const bytes = dataUrlToUint8Array(dataUrl);
+        const blob = new Blob([bytes], { type: 'image/jpeg' });
+        resolve({ blob, bytes });
+      } catch {
+        reject(new Error('Failed to encode page image'));
+      }
+    };
+
+    if (typeof canvas.toBlob !== 'function') {
+      fallbackToDataUrl();
+      return;
+    }
+
     canvas.toBlob(
       async (blob) => {
         if (!blob) {
-          reject(new Error('Failed to encode page image'));
+          fallbackToDataUrl();
           return;
         }
         const bytes = new Uint8Array(await blob.arrayBuffer());
@@ -206,6 +238,70 @@ function selectDpiSchedule(maxSizeBytes: number, pageCountForBudget: number): Dp
   return DPI_RANGES.filter((r) => r.dpi <= 120);
 }
 
+const MAX_CANVAS_DIM = 6400;
+const MAX_CANVAS_AREA = 18_000_000;
+const MAX_PDF_PAGE_PT = 14400;
+
+function buildSafeDpiScheduleForPage(
+  baseSchedule: DpiRange[],
+  ptWidth: number,
+  ptHeight: number,
+): DpiRange[] {
+  const safeW = Math.max(1, ptWidth);
+  const safeH = Math.max(1, ptHeight);
+  const maxDimScale = MAX_CANVAS_DIM / Math.max(safeW, safeH);
+  const maxAreaScale = Math.sqrt(MAX_CANVAS_AREA / (safeW * safeH));
+  const maxSafeScale = Math.min(maxDimScale, maxAreaScale);
+  const maxSafeDpi = Math.max(8, Math.floor(72 * maxSafeScale));
+
+  const seenDpi = new Set<number>();
+  const resolved: DpiRange[] = [];
+
+  for (const tier of baseSchedule) {
+    const clampedDpi = Math.min(tier.dpi, maxSafeDpi);
+    if (seenDpi.has(clampedDpi)) {
+      if (resolved.length > 0) {
+        resolved[resolved.length - 1].lowQ = Math.min(resolved[resolved.length - 1].lowQ, tier.lowQ);
+      }
+      continue;
+    }
+    seenDpi.add(clampedDpi);
+    resolved.push({
+      dpi: clampedDpi,
+      highQ: tier.highQ,
+      lowQ: clampedDpi < tier.dpi ? Math.min(tier.lowQ, 0.16) : tier.lowQ,
+    });
+  }
+
+  // For ultra-wide / oversized print layouts where maxSafeDpi is already < 50 DPI,
+  // append lower fallback DPI steps so strict KB limits (e.g. 490 KB) remain reachable.
+  if (maxSafeDpi < 50 && resolved.length > 0) {
+    const firstDpi = resolved[0].dpi;
+    for (const ratio of [0.72, 0.5]) {
+      const subDpi = Math.max(8, Math.floor(firstDpi * ratio));
+      if (!seenDpi.has(subDpi)) {
+        seenDpi.add(subDpi);
+        resolved.push({
+          dpi: subDpi,
+          highQ: 0.65,
+          lowQ: 0.12,
+        });
+      }
+    }
+  }
+
+  return resolved;
+}
+
+function clampPdfDimensionsPt(ptWidth: number, ptHeight: number): [number, number] {
+  const maxSide = Math.max(ptWidth, ptHeight);
+  if (maxSide <= MAX_PDF_PAGE_PT) {
+    return [ptWidth, ptHeight];
+  }
+  const s = MAX_PDF_PAGE_PT / maxSide;
+  return [ptWidth * s, ptHeight * s];
+}
+
 interface RenderedPageFrame {
   canvas: HTMLCanvasElement;
   ptWidth: number;
@@ -226,19 +322,20 @@ async function compileFramesToPdf(
       firstPageBlob = blob;
     }
 
-    const orientation = frame.ptWidth > frame.ptHeight ? 'landscape' : 'portrait';
+    const [outW, outH] = clampPdfDimensionsPt(frame.ptWidth, frame.ptHeight);
+    const orientation = outW > outH ? 'landscape' : 'portrait';
     if (!pdf) {
       pdf = new jsPDF({
         orientation,
         unit: 'pt',
-        format: [frame.ptWidth, frame.ptHeight],
+        format: [outW, outH],
         compress: true,
       });
     } else {
-      pdf.addPage([frame.ptWidth, frame.ptHeight], orientation);
+      pdf.addPage([outW, outH], orientation);
     }
 
-    pdf.addImage(jpegBuf, 'JPEG', 0, 0, frame.ptWidth, frame.ptHeight, undefined, 'FAST');
+    pdf.addImage(jpegBuf, 'JPEG', 0, 0, outW, outH, undefined, 'FAST');
   }
 
   return {
@@ -337,44 +434,49 @@ export async function convertPdfDocument(
 
       const page = await doc.getPage(p);
       const size = page.getViewport({ scale: 1 });
+      const pageSchedule = buildSafeDpiScheduleForPage(schedule, size.width, size.height);
 
       let chosenBytes: ArrayBuffer | null = null;
       let chosenBlob: Blob | null = null;
-      let chosenDpi = schedule[schedule.length - 1].dpi;
+      let chosenDpi = pageSchedule[pageSchedule.length - 1].dpi;
       let withinLimit = false;
 
-      for (let idx = 0; idx < schedule.length; idx++) {
-        const tier = schedule[idx];
-        const viewport = page.getViewport({ scale: tier.dpi / 72 });
-        const w = Math.max(1, Math.ceil(viewport.width));
-        const h = Math.max(1, Math.ceil(viewport.height));
-        const canvas = makeCanvas(w, h);
+      try {
+        for (let idx = 0; idx < pageSchedule.length; idx++) {
+          const tier = pageSchedule[idx];
+          const viewport = page.getViewport({ scale: tier.dpi / 72 });
+          const w = Math.max(1, Math.min(MAX_CANVAS_DIM, Math.ceil(viewport.width)));
+          const h = Math.max(1, Math.min(MAX_CANVAS_DIM, Math.ceil(viewport.height)));
+          const canvas = makeCanvas(w, h);
+          const frames: RenderedPageFrame[] = [
+            { canvas, ptWidth: size.width, ptHeight: size.height },
+          ];
 
-        await page.render({
-          canvas,
-          viewport,
-          background: '#ffffff',
-          annotationMode: pdfjsLib.AnnotationMode.ENABLE,
-        }).promise;
+          try {
+            await page.render({
+              canvas,
+              viewport,
+              background: '#ffffff',
+              annotationMode: pdfjsLib.AnnotationMode.ENABLE,
+            }).promise;
 
-        applyColorFilter(canvas, settings.colorMode);
-        const frames: RenderedPageFrame[] = [
-          { canvas, ptWidth: size.width, ptHeight: size.height },
-        ];
+            applyColorFilter(canvas, settings.colorMode);
 
-        const solved = await solveQualityForFrames(frames, tier.highQ, tier.lowQ, maxSizeBytes);
-        disposeFrames(frames);
-
-        if (solved.fits || idx === schedule.length - 1) {
-          chosenBytes = solved.arrayBuf;
-          chosenBlob = solved.firstPageBlob;
-          chosenDpi = tier.dpi;
-          withinLimit = solved.fits;
-          break;
+            const solved = await solveQualityForFrames(frames, tier.highQ, tier.lowQ, maxSizeBytes);
+            if (solved.fits || idx === pageSchedule.length - 1) {
+              chosenBytes = solved.arrayBuf;
+              chosenBlob = solved.firstPageBlob;
+              chosenDpi = tier.dpi;
+              withinLimit = solved.fits;
+              break;
+            }
+          } finally {
+            disposeFrames(frames);
+          }
         }
+      } finally {
+        page.cleanup();
       }
-
-      page.cleanup();
 
       if (chosenBytes && chosenBlob) {
         outputs.push({
