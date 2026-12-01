@@ -16,7 +16,7 @@ export function Header({ lang, onLangChange, theme, onToggleTheme, t }: HeaderPr
 
   return (
     <header className="sticky top-0 z-30 bg-[#FBFBFD]/80 dark:bg-[#161617]/80 backdrop-blur-xl border-b border-black/[0.06] dark:border-white/[0.08] transition-colors duration-200">
-      <div className="max-w-6xl mx-auto px-5 sm:px-8 h-14 flex items-center justify-between gap-8">
+      <div className="max-w-6xl mx-auto px-5 sm:px-8 h-12 flex items-center justify-between gap-8">
         <a
           href="#converter"
           onClick={(e) => {

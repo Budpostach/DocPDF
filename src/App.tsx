@@ -224,18 +224,15 @@ export default function App() {
         t={t}
       />
 
-      <main id="converter" className="flex-1 scroll-mt-16">
-        {/* Apple-inspired Minimalist Centered Hero & Presets */}
+      <main id="converter" className="flex-1 scroll-mt-14">
+        {/* Compact Apple-inspired Hero & Presets */}
         <section className="bg-white dark:bg-[#0D0D0F] border-b border-black/[0.06] dark:border-white/[0.08] transition-colors duration-200">
-          <div className="max-w-5xl mx-auto px-5 sm:px-8 pt-12 pb-10 text-center">
-            <h1 className="font-display text-[clamp(1.85rem,3.6vw,2.85rem)] font-semibold tracking-[-0.03em] leading-[1.12] text-[#1D1D1F] dark:text-[#F5F5F7] max-w-3xl mx-auto [text-wrap:balance]">
+          <div className="max-w-5xl mx-auto px-5 sm:px-8 pt-5 pb-4 text-center">
+            <h1 className="font-display text-[clamp(1.45rem,2.6vw,2.15rem)] font-semibold tracking-[-0.03em] leading-[1.15] text-[#1D1D1F] dark:text-[#F5F5F7] max-w-4xl mx-auto [text-wrap:balance]">
               {t.heroTitle}
             </h1>
-            <p className="mt-3.5 text-[15px] sm:text-[17px] text-[#6E6E73] dark:text-[#A1A1A6] max-w-2xl mx-auto leading-[1.55] font-normal">
-              {t.heroSubtitle}
-            </p>
 
-            <div className="mt-7 flex flex-col sm:inline-flex sm:flex-row items-center gap-2">
+            <div className="mt-3.5 flex flex-col sm:inline-flex sm:flex-row items-center gap-2">
               <span className="text-xs font-medium text-[#86868B] dark:text-[#86868B] px-1">
                 {t.presetsLabel}
               </span>
@@ -254,7 +251,7 @@ export default function App() {
                       onClick={() => handleSelectPreset(presetId)}
                       aria-pressed={active}
                       title={t.presets[presetId].hint}
-                      className={`px-4 py-1.5 rounded-full text-xs transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0071E3] ${
+                      className={`px-4 py-1 rounded-full text-xs transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0071E3] ${
                         active
                           ? 'bg-white dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-white font-semibold shadow-2xs'
                           : 'text-[#6E6E73] dark:text-[#A1A1A6] hover:text-[#1D1D1F] dark:hover:text-white font-medium'
@@ -270,7 +267,7 @@ export default function App() {
         </section>
 
         {/* 2-Column Workspace Canvas */}
-        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-9 grid lg:grid-cols-12 gap-7 items-start">
+        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-5 grid lg:grid-cols-12 gap-5 items-start">
           <SettingsPanel
             settings={settings}
             onUpdateSettings={handleUpdateSettings}

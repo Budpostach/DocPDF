@@ -36,7 +36,7 @@ export function SettingsPanel({
   };
 
   return (
-    <aside className="lg:col-span-4 space-y-5">
+    <aside className="lg:col-span-4 space-y-3.5">
       {/* Minimalist Upload Surface */}
       <div
         onClick={() => !busy && fileInputRef.current?.click()}
@@ -54,7 +54,7 @@ export function SettingsPanel({
           setIsDragging(false);
           handleFiles(e.dataTransfer.files);
         }}
-        className={`rounded-[22px] border border-dashed p-5 transition-all duration-150 cursor-pointer ${
+        className={`rounded-[20px] border border-dashed p-4 transition-all duration-150 cursor-pointer ${
           isDragging
             ? 'border-[#0071E3] bg-[#0071E3]/[0.05] dark:border-[#2997FF] dark:bg-[#2997FF]/[0.08]'
             : 'border-[#D2D2D7] dark:border-white/[0.16] bg-white dark:bg-[#1C1C1E] hover:border-[#0071E3] dark:hover:border-[#2997FF]'
@@ -102,8 +102,8 @@ export function SettingsPanel({
       </div>
 
       {/* Conversion Settings Card */}
-      <div className="bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] rounded-[22px] p-6 space-y-5 transition-colors duration-200">
-        <h2 className="font-display font-semibold text-[17px] tracking-[-0.015em] text-[#1D1D1F] dark:text-[#F5F5F7]">
+      <div className="bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] rounded-[20px] p-5 space-y-3.5 transition-colors duration-200">
+        <h2 className="font-display font-semibold text-[16px] tracking-[-0.015em] text-[#1D1D1F] dark:text-[#F5F5F7]">
           {t.settingsTitle}
         </h2>
 
@@ -163,7 +163,7 @@ export function SettingsPanel({
           </select>
         </div>
 
-        <dl className="border-t border-black/[0.06] dark:border-white/[0.08] pt-4 space-y-2.5 text-xs">
+        <dl className="border-t border-black/[0.06] dark:border-white/[0.08] pt-3 space-y-2 text-xs">
           <div className="flex items-center justify-between gap-2">
             <dt className="text-[#6E6E73] dark:text-[#A1A1A6]">{t.resolutionLabel}</dt>
             <dd className="font-medium text-[#1D1D1F] dark:text-[#F5F5F7] tabular-nums">

@@ -10,7 +10,7 @@ const PHONES = [{ display: '+380660647854', href: 'tel:+380660647854' }];
 export function Footer({ t }: FooterProps) {
   return (
     <footer className="border-t border-black/[0.06] dark:border-white/[0.08] bg-[#F5F5F7] dark:bg-[#0D0D0F] transition-colors duration-200">
-      <div className="max-w-6xl mx-auto px-5 sm:px-8 py-6 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-[#6E6E73] dark:text-[#86868B]">
+      <div className="max-w-6xl mx-auto px-5 sm:px-8 py-3.5 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-[#6E6E73] dark:text-[#86868B]">
         <div className="flex flex-wrap items-center justify-center md:justify-start gap-x-2.5 gap-y-1">
           <span className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">{t.footerCopy}</span>
           <span aria-hidden="true">·</span>

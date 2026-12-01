@@ -95,7 +95,7 @@ export function QueuePanel({
         setIsDragging(false);
         handleFiles(e.dataTransfer.files);
       }}
-      className={`lg:col-span-8 bg-white dark:bg-[#1C1C1E] border rounded-[22px] p-6 sm:p-7 relative transition-colors duration-200 ${
+      className={`lg:col-span-8 bg-white dark:bg-[#1C1C1E] border rounded-[20px] p-5 sm:p-6 relative transition-colors duration-200 ${
         isDragging
           ? 'border-[#0071E3] ring-2 ring-[#0071E3]/20 dark:border-[#2997FF]'
           : 'border-black/[0.06] dark:border-white/[0.08]'
@@ -165,8 +165,8 @@ export function QueuePanel({
       {/* Queue Body */}
       <div className="mt-5 space-y-4">
         {queue.length === 0 ? (
-          <div className="py-20 px-4 text-center flex flex-col items-center justify-center">
-            <div className="w-14 h-14 rounded-2xl bg-[#F5F5F7] dark:bg-[#2C2C2E] flex items-center justify-center text-[#86868B] dark:text-[#A1A1A6] mb-5">
+          <div className="py-12 px-4 text-center flex flex-col items-center justify-center">
+            <div className="w-12 h-12 rounded-2xl bg-[#F5F5F7] dark:bg-[#2C2C2E] flex items-center justify-center text-[#86868B] dark:text-[#A1A1A6] mb-4">
               <FileText className="w-6 h-6 stroke-[1.6]" aria-hidden="true" />
             </div>
             <h3 className="font-display font-semibold text-[18px] tracking-[-0.015em] text-[#1D1D1F] dark:text-[#F5F5F7]">
