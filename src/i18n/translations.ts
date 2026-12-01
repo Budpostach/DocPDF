@@ -36,11 +36,9 @@ export interface TranslationDict {
   outputModeLabel: string;
   outputModes: {
     split: string;
-    merged: string;
   };
   outputModeDesc: {
     split: string;
-    merged: string;
   };
   resolutionLabel: string;
   resolutionValue: string;
@@ -162,11 +160,9 @@ export const translations: Record<Language, TranslationDict> = {
     outputModeLabel: 'Формат виводу',
     outputModes: {
       split: 'Посторінково',
-      merged: 'Єдиний PDF',
     },
     outputModeDesc: {
       split: 'Кожна сторінка = 1 PDF',
-      merged: 'Весь документ = 1 PDF',
     },
     resolutionLabel: 'Роздільна здатність',
     resolutionValue: 'Автопідбір 300 → 50 DPI',
@@ -175,8 +171,8 @@ export const translations: Record<Language, TranslationDict> = {
     transferValue: '0 байт на сервер',
     sizeLimitLabel: 'Ліміт розміру файлу',
     sizeLimits: {
-      490: 'До 490 КБ (Суворий · Єдине вікно митниці)',
-      1900: 'До 1.9 МБ (Збільшений · Банки)',
+      490: 'До 490 КБ · Єдине вікно митниці',
+      1900: 'До 1.9 МБ · Банки',
     },
     colorModeLabel: 'Колірна схема',
     colorModes: {
@@ -193,7 +189,7 @@ export const translations: Record<Language, TranslationDict> = {
     filterDone: 'Готові',
     emptyTitle: 'Черга порожня',
     emptyBody:
-      'Додайте один або кілька PDF, Word чи Excel файлів. Для митниці рекомендуємо ліміт 490 КБ, для банків — до 1.9 МБ або єдиний PDF.',
+      'Додайте один або кілька PDF, Word чи Excel файлів. Для митниці рекомендуємо ліміт 490 КБ, для банків — до 1.9 МБ.',
     emptyCta: 'Обрати файли',
     noSearchResults: 'За вашим запитом файлів не знайдено.',
     statusWait: 'У черзі',
@@ -311,11 +307,9 @@ export const translations: Record<Language, TranslationDict> = {
     outputModeLabel: 'Output Mode',
     outputModes: {
       split: 'Split pages',
-      merged: 'Single PDF',
     },
     outputModeDesc: {
       split: 'Each page = 1 PDF',
-      merged: 'Whole document = 1 PDF',
     },
     resolutionLabel: 'Resolution',
     resolutionValue: 'Auto-fit 300 → 50 DPI',
@@ -324,8 +318,8 @@ export const translations: Record<Language, TranslationDict> = {
     transferValue: '0 bytes uploaded',
     sizeLimitLabel: 'File Size Limit',
     sizeLimits: {
-      490: 'Up to 490 KB (Strict · Customs Single Window)',
-      1900: 'Up to 1.9 MB (Extended · Banks)',
+      490: 'Up to 490 KB · Customs Single Window',
+      1900: 'Up to 1.9 MB · Banks',
     },
     colorModeLabel: 'Color Mode',
     colorModes: {
@@ -342,7 +336,7 @@ export const translations: Record<Language, TranslationDict> = {
     filterDone: 'Ready',
     emptyTitle: 'Queue is empty',
     emptyBody:
-      'Add one or more PDF, Word, or Excel files. For customs we recommend the 490 KB limit; for banks, up to 1.9 MB or a single merged PDF.',
+      'Add one or more PDF, Word, or Excel files. For customs we recommend the 490 KB limit; for banks, up to 1.9 MB.',
     emptyCta: 'Select files',
     noSearchResults: 'No files match your search.',
     statusWait: 'Queued',

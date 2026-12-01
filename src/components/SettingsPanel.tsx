@@ -2,7 +2,7 @@ import { ShieldCheck, Upload } from 'lucide-react';
 import React, { useRef, useState } from 'react';
 import { TranslationDict } from '../i18n/translations';
 import { ACCEPTED_DOCUMENT_TYPES } from '../services/pdfConverter';
-import { ColorMode, ConversionSettings, OutputMode, SizeLimitKb } from '../types/pdf';
+import { ColorMode, ConversionSettings, SizeLimitKb } from '../types/pdf';
 
 interface SettingsPanelProps {
   settings: ConversionSettings;
@@ -108,32 +108,6 @@ export function SettingsPanel({
         </h2>
 
         <div>
-          <span className="block text-xs font-medium text-[#6E6E73] dark:text-[#A1A1A6] mb-2">
-            {t.outputModeLabel}
-          </span>
-          <div className="grid grid-cols-2 gap-1 p-1 bg-[#F5F5F7] dark:bg-[#2C2C2E] rounded-full">
-            {(['split', 'merged'] as OutputMode[]).map((mode) => {
-              const active = settings.outputMode === mode;
-              return (
-                <button
-                  key={mode}
-                  type="button"
-                  disabled={busy}
-                  onClick={() => onUpdateSettings({ outputMode: mode, preset: 'custom' })}
-                  className={`px-3 py-2 text-xs rounded-full transition-all duration-150 whitespace-nowrap cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0071E3] ${
-                    active
-                      ? 'bg-white dark:bg-[#3A3A3C] text-[#1D1D1F] dark:text-white font-semibold shadow-2xs'
-                      : 'text-[#6E6E73] dark:text-[#A1A1A6] hover:text-[#1D1D1F] dark:hover:text-white font-medium'
-                  }`}
-                >
-                  {mode === 'split' ? t.outputModes.split : t.outputModes.merged}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <div>
           <label
             htmlFor="size-limit-select"
             className="block text-xs font-medium text-[#6E6E73] dark:text-[#A1A1A6] mb-2"
@@ -199,7 +173,7 @@ export function SettingsPanel({
           <div className="flex items-center justify-between gap-2">
             <dt className="text-[#6E6E73] dark:text-[#A1A1A6]">{t.modeRowLabel}</dt>
             <dd className="font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
-              {settings.outputMode === 'split' ? t.outputModeDesc.split : t.outputModeDesc.merged}
+              {t.outputModeDesc.split}
             </dd>
           </div>
         </dl>
