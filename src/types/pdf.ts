@@ -4,13 +4,13 @@ export type ThemeMode = 'light' | 'dark';
 
 export type AppPage = 'files' | 'standards' | 'privacy';
 
-export type PresetId = 'customs_strict' | 'bank_split' | 'custom';
+export type PresetId = 'customs_strict' | 'bank_split' | '1c_strict' | 'custom';
 
 export type OutputMode = 'split';
 
 export type ColorMode = 'grayscale' | 'color';
 
-export type SizeLimitKb = 490 | 1900;
+export type SizeLimitKb = 477 | 490 | 2000;
 
 export interface ConversionSettings {
   preset: PresetId;

@@ -126,11 +126,14 @@ export function SettingsPanel({
             }
             className="w-full h-10 bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-transparent focus:border-[#0071E3] dark:focus:border-[#2997FF] rounded-xl px-3.5 text-[13px] text-[#1D1D1F] dark:text-[#F5F5F7] focus:ring-2 focus:ring-[#0071E3]/20 focus:outline-none transition-colors disabled:opacity-50"
           >
+            <option value={477} className="dark:bg-[#1C1C1E] dark:text-[#F5F5F7]">
+              {t.sizeLimits[477]}
+            </option>
             <option value={490} className="dark:bg-[#1C1C1E] dark:text-[#F5F5F7]">
               {t.sizeLimits[490]}
             </option>
-            <option value={1900} className="dark:bg-[#1C1C1E] dark:text-[#F5F5F7]">
-              {t.sizeLimits[1900]}
+            <option value={2000} className="dark:bg-[#1C1C1E] dark:text-[#F5F5F7]">
+              {t.sizeLimits[2000]}
             </option>
           </select>
         </div>

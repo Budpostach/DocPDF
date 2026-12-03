@@ -15,7 +15,7 @@ import { ConversionSettings, Language, PresetId, QueueItem, ThemeMode } from './
 
 const THEME_STORAGE_KEY = 'docgate_theme';
 
-const PRESET_ORDER: Exclude<PresetId, 'custom'>[] = ['customs_strict', 'bank_split'];
+const PRESET_ORDER: Exclude<PresetId, 'custom'>[] = ['customs_strict', 'bank_split', '1c_strict'];
 
 const PRESET_CONFIGS: Record<Exclude<PresetId, 'custom'>, Omit<ConversionSettings, 'preset'>> = {
   customs_strict: {
@@ -25,8 +25,13 @@ const PRESET_CONFIGS: Record<Exclude<PresetId, 'custom'>, Omit<ConversionSetting
   },
   bank_split: {
     outputMode: 'split',
-    sizeLimitKb: 1900,
+    sizeLimitKb: 2000,
     colorMode: 'color',
+  },
+  '1c_strict': {
+    outputMode: 'split',
+    sizeLimitKb: 477,
+    colorMode: 'grayscale',
   },
 };
 

@@ -47,8 +47,9 @@ export interface TranslationDict {
   transferValue: string;
   sizeLimitLabel: string;
   sizeLimits: {
+    477: string;
     490: string;
-    1900: string;
+    2000: string;
   };
   colorModeLabel: string;
   colorModes: {
@@ -138,8 +139,12 @@ export const translations: Record<Language, TranslationDict> = {
         hint: 'Посторінково, Grayscale',
       },
       bank_split: {
-        label: 'Банк (сторінки) · ≤ 1.9 МБ',
+        label: 'Банк · ≤ 2000 КБ',
         hint: 'Посторінково, Колір',
+      },
+      '1c_strict': {
+        label: '1С · ≤ 477 КБ',
+        hint: 'Посторінково, Grayscale',
       },
       custom: {
         label: 'Власні параметри',
@@ -171,8 +176,9 @@ export const translations: Record<Language, TranslationDict> = {
     transferValue: '0 байт на сервер',
     sizeLimitLabel: 'Ліміт розміру файлу',
     sizeLimits: {
-      490: 'До 490 КБ · Єдине вікно митниці',
-      1900: 'До 1.9 МБ · Банки',
+      477: 'До 477 КБ · 1С',
+      490: 'До 490 КБ · Митниця',
+      2000: 'До 2000 КБ · Банк',
     },
     colorModeLabel: 'Колірна схема',
     colorModes: {
@@ -285,8 +291,12 @@ export const translations: Record<Language, TranslationDict> = {
         hint: 'Split pages, Grayscale',
       },
       bank_split: {
-        label: 'Bank (Split) · ≤ 1.9 MB',
+        label: 'Bank · ≤ 2000 KB',
         hint: 'Split pages, Color',
+      },
+      '1c_strict': {
+        label: '1C · ≤ 477 KB',
+        hint: 'Split pages, Grayscale',
       },
       custom: {
         label: 'Custom settings',
@@ -318,8 +328,9 @@ export const translations: Record<Language, TranslationDict> = {
     transferValue: '0 bytes uploaded',
     sizeLimitLabel: 'File Size Limit',
     sizeLimits: {
-      490: 'Up to 490 KB · Customs Single Window',
-      1900: 'Up to 1.9 MB · Banks',
+      477: 'Up to 477 KB · 1C',
+      490: 'Up to 490 KB · Customs',
+      2000: 'Up to 2000 KB · Bank',
     },
     colorModeLabel: 'Color Mode',
     colorModes: {
