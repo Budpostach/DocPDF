@@ -423,36 +423,102 @@ export async function convertPdfDocument(
       iccUrl: PDFJS_ICC_URL,
     });
     doc = await loadingTask.promise;
-
     const totalPages = doc.numPages;
-    const outputs: PageOutput[] = [];
-    const schedule = selectDpiSchedule(maxSizeBytes, 1);
 
-    for (let p = 1; p <= totalPages; p++) {
-      onProgress(p, totalPages);
-      await yieldFrame();
+    if (settings.outputMode === 'split') {
+      const outputs: PageOutput[] = [];
+      const schedule = selectDpiSchedule(maxSizeBytes, 1);
 
-      const page = await doc.getPage(p);
-      const size = page.getViewport({ scale: 1 });
-      const pageSchedule = buildSafeDpiScheduleForPage(schedule, size.width, size.height);
+      for (let p = 1; p <= totalPages; p++) {
+        onProgress(p, totalPages);
+        await yieldFrame();
 
-      let chosenBytes: ArrayBuffer | null = null;
-      let chosenBlob: Blob | null = null;
-      let chosenDpi = pageSchedule[pageSchedule.length - 1].dpi;
-      let withinLimit = false;
+        const page = await doc.getPage(p);
+        const size = page.getViewport({ scale: 1 });
+        const pageSchedule = buildSafeDpiScheduleForPage(schedule, size.width, size.height);
+
+        let chosenBytes: ArrayBuffer | null = null;
+        let chosenBlob: Blob | null = null;
+        let chosenDpi = pageSchedule[pageSchedule.length - 1].dpi;
+        let withinLimit = false;
+
+        try {
+          for (let idx = 0; idx < pageSchedule.length; idx++) {
+            const tier = pageSchedule[idx];
+            const viewport = page.getViewport({ scale: tier.dpi / 72 });
+            const w = Math.max(1, Math.min(MAX_CANVAS_DIM, Math.ceil(viewport.width)));
+            const h = Math.max(1, Math.min(MAX_CANVAS_DIM, Math.ceil(viewport.height)));
+            const canvas = makeCanvas(w, h);
+            const frames: RenderedPageFrame[] = [
+              { canvas, ptWidth: size.width, ptHeight: size.height },
+            ];
+
+            try {
+              await page.render({
+                canvas,
+                viewport,
+                background: '#ffffff',
+                annotationMode: pdfjsLib.AnnotationMode.ENABLE,
+              }).promise;
+
+              applyColorFilter(canvas, settings.colorMode);
+
+              const solved = await solveQualityForFrames(frames, tier.highQ, tier.lowQ, maxSizeBytes);
+              if (solved.fits || idx === pageSchedule.length - 1) {
+                chosenBytes = solved.arrayBuf;
+                chosenBlob = solved.firstPageBlob;
+                chosenDpi = tier.dpi;
+                withinLimit = solved.fits;
+                break;
+              }
+            } finally {
+              disposeFrames(frames);
+            }
+          }
+        } finally {
+          page.cleanup();
+        }
+
+        if (chosenBytes && chosenBlob) {
+          outputs.push({
+            id: `${base}_p${p}_${crypto.randomUUID().slice(0, 6)}`,
+            pageNum: p,
+            name: `${base}_page_${p}.pdf`,
+            bytes: chosenBytes,
+            previewUrl: URL.createObjectURL(chosenBlob),
+            dpi: chosenDpi,
+            withinLimit,
+          });
+        }
+      }
+
+      return { totalPages, outputs };
+    }
+
+    // Merged mode: compile all pages into one PDF under maxSizeBytes
+    const schedule = selectDpiSchedule(maxSizeBytes, totalPages);
+    let finalBytes: ArrayBuffer | null = null;
+    let firstPagePreviewBlob: Blob | null = null;
+    let finalDpi = schedule[schedule.length - 1].dpi;
+    let withinLimit = false;
+
+    for (let idx = 0; idx < schedule.length; idx++) {
+      const tier = schedule[idx];
+      const frames: RenderedPageFrame[] = [];
 
       try {
-        for (let idx = 0; idx < pageSchedule.length; idx++) {
-          const tier = pageSchedule[idx];
-          const viewport = page.getViewport({ scale: tier.dpi / 72 });
-          const w = Math.max(1, Math.min(MAX_CANVAS_DIM, Math.ceil(viewport.width)));
-          const h = Math.max(1, Math.min(MAX_CANVAS_DIM, Math.ceil(viewport.height)));
-          const canvas = makeCanvas(w, h);
-          const frames: RenderedPageFrame[] = [
-            { canvas, ptWidth: size.width, ptHeight: size.height },
-          ];
+        for (let p = 1; p <= totalPages; p++) {
+          onProgress(p, totalPages);
+          await yieldFrame();
 
+          const page = await doc.getPage(p);
           try {
+            const size = page.getViewport({ scale: 1 });
+            const viewport = page.getViewport({ scale: tier.dpi / 72 });
+            const w = Math.max(1, Math.min(MAX_CANVAS_DIM, Math.ceil(viewport.width)));
+            const h = Math.max(1, Math.min(MAX_CANVAS_DIM, Math.ceil(viewport.height)));
+            const canvas = makeCanvas(w, h);
+
             await page.render({
               canvas,
               viewport,
@@ -461,34 +527,38 @@ export async function convertPdfDocument(
             }).promise;
 
             applyColorFilter(canvas, settings.colorMode);
-
-            const solved = await solveQualityForFrames(frames, tier.highQ, tier.lowQ, maxSizeBytes);
-            if (solved.fits || idx === pageSchedule.length - 1) {
-              chosenBytes = solved.arrayBuf;
-              chosenBlob = solved.firstPageBlob;
-              chosenDpi = tier.dpi;
-              withinLimit = solved.fits;
-              break;
-            }
+            frames.push({ canvas, ptWidth: size.width, ptHeight: size.height });
           } finally {
-            disposeFrames(frames);
+            page.cleanup();
           }
         }
-      } finally {
-        page.cleanup();
-      }
 
-      if (chosenBytes && chosenBlob) {
-        outputs.push({
-          id: `${base}_p${p}_${crypto.randomUUID().slice(0, 6)}`,
-          pageNum: p,
-          name: `${base}_page_${p}.pdf`,
-          bytes: chosenBytes,
-          previewUrl: URL.createObjectURL(chosenBlob),
-          dpi: chosenDpi,
-          withinLimit,
-        });
+        const solved = await solveQualityForFrames(frames, tier.highQ, tier.lowQ, maxSizeBytes);
+        if (solved.fits || idx === schedule.length - 1) {
+          finalBytes = solved.arrayBuf;
+          firstPagePreviewBlob = solved.firstPageBlob;
+          finalDpi = tier.dpi;
+          withinLimit = solved.fits;
+          break;
+        }
+      } finally {
+        disposeFrames(frames);
       }
+    }
+
+    const outputs: PageOutput[] = [];
+    if (finalBytes && firstPagePreviewBlob) {
+      outputs.push({
+        id: `${base}_merged_${crypto.randomUUID().slice(0, 6)}`,
+        pageNum: 1,
+        pageCount: totalPages,
+        name: fromExcel || fromWord ? `${base}.pdf` : `${base}_optimized.pdf`,
+        bytes: finalBytes,
+        previewUrl: URL.createObjectURL(firstPagePreviewBlob),
+        dpi: finalDpi,
+        withinLimit,
+        isMergedDocument: true,
+      });
     }
 
     return { totalPages, outputs };

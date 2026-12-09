@@ -6,7 +6,7 @@ export type AppPage = 'files' | 'standards' | 'privacy';
 
 export type PresetId = 'customs_strict' | 'bank_split' | '1c_strict' | 'custom';
 
-export type OutputMode = 'split';
+export type OutputMode = 'split' | 'merged';
 
 export type ColorMode = 'grayscale' | 'color';
 

@@ -36,9 +36,11 @@ export interface TranslationDict {
   outputModeLabel: string;
   outputModes: {
     split: string;
+    merged: string;
   };
   outputModeDesc: {
     split: string;
+    merged: string;
   };
   resolutionLabel: string;
   resolutionValue: string;
@@ -165,9 +167,11 @@ export const translations: Record<Language, TranslationDict> = {
     outputModeLabel: 'Формат виводу',
     outputModes: {
       split: 'Посторінково',
+      merged: 'Єдиний PDF',
     },
     outputModeDesc: {
       split: 'Кожна сторінка = 1 PDF',
+      merged: 'Весь документ = 1 PDF',
     },
     resolutionLabel: 'Роздільна здатність',
     resolutionValue: 'Автопідбір 300 → 50 DPI',
@@ -317,9 +321,11 @@ export const translations: Record<Language, TranslationDict> = {
     outputModeLabel: 'Output Mode',
     outputModes: {
       split: 'Split pages',
+      merged: 'Single PDF',
     },
     outputModeDesc: {
       split: 'Each page = 1 PDF',
+      merged: 'Whole document = 1 PDF',
     },
     resolutionLabel: 'Resolution',
     resolutionValue: 'Auto-fit 300 → 50 DPI',
